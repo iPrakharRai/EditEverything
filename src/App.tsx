@@ -1,5 +1,6 @@
 import { WaterBackground } from './components/WaterBackground';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { SeoHead } from './components/SeoHead';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ToolGrid } from './components/ToolGrid';
@@ -121,6 +122,9 @@ export function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#2c3e50] w-full max-w-full overflow-x-hidden relative">
+      {/* 🚀 Dynamic SEO Head & Canonical Manager */}
+      <SeoHead activeToolId={activeToolId} />
+
       {/* 🌊 Global Flowing Water Background across the entire project */}
       <WaterBackground fixed />
 

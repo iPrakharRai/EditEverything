@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://editeverything.online/sitemap.xml
-Host: https://editeverything.online
+Sitemap: https://www.editeverything.online/sitemap.xml
