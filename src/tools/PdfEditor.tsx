@@ -719,30 +719,63 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
     pageNum: number
   ): Promise<ExistingTextLine[]> => {
     setIsOcrScanning(true);
-    setOcrStatusText('Detecting text with OCR...');
+    setOcrStatusText('Initializing AI OCR engine...');
+    let worker: any = null;
     try {
-      const Tesseract = await import('tesseract.js');
-      const res = await Tesseract.recognize(canvas, 'eng');
+      const tesseractModule = await import('tesseract.js');
+      const Tesseract = (tesseractModule as any).default || tesseractModule;
+
+      setOcrStatusText('Loading AI OCR language model...');
+      worker = await Tesseract.createWorker('eng', 1, {
+        logger: (m: any) => {
+          if (m?.status) {
+            const pct = typeof m.progress === 'number' && m.progress > 0
+              ? ` (${Math.round(m.progress * 100)}%)`
+              : '';
+            if (m.status === 'recognizing text') {
+              setOcrStatusText(`Reading text in image${pct}...`);
+            } else if (m.status.includes('loading')) {
+              setOcrStatusText(`Loading OCR language model${pct}...`);
+            } else {
+              setOcrStatusText(`${m.status}${pct}`);
+            }
+          }
+        }
+      });
+
+      setOcrStatusText('Recognizing text layout and bounding boxes...');
+      // In Tesseract.js v5+, blocks: true must be passed in the output options argument to generate bounding boxes
+      const res = await worker.recognize(canvas, {}, { blocks: true, hocr: true, tsv: true });
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       const scaleX = unscaledW / canvas.width;
       const scaleY = unscaledH / canvas.height;
 
       const extracted: any[] = [];
-      if ((res.data as any).lines && Array.isArray((res.data as any).lines)) {
-        extracted.push(...(res.data as any).lines);
-      } else if (res.data.blocks) {
+      if (res.data?.blocks && Array.isArray(res.data.blocks)) {
         for (const block of res.data.blocks) {
           for (const p of (block.paragraphs || [])) {
-            for (const l of (p.lines || [])) {
-              extracted.push(l);
+            if (p.lines && p.lines.length > 0) {
+              for (const l of p.lines) {
+                extracted.push(l);
+              }
+            } else if (p.words && p.words.length > 0) {
+              for (const w of p.words) {
+                extracted.push({
+                  text: w.text,
+                  bbox: w.bbox,
+                  words: [w]
+                });
+              }
             }
           }
         }
+      } else if ((res.data as any)?.lines && Array.isArray((res.data as any).lines)) {
+        extracted.push(...(res.data as any).lines);
       }
 
       const ocrLines: ExistingTextLine[] = [];
       extracted.forEach((l: any, idx: number) => {
-        const clean = (l.text || '').trim();
+        const clean = (l.text || '').replace(/[\r\n]+/g, ' ').trim();
         if (!clean || clean.length < 1) return;
 
         const x0 = l.bbox.x0 * scaleX;
@@ -760,7 +793,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         const pdfY = unscaledH - y1;
 
         ocrLines.push({
-          id: `ocr-${pageNum}-${idx}-${Date.now()}`,
+          id: `ocr_p${pageNum}_${idx}_${Math.round(x0)}_${Math.round(y0)}`,
           pageNumber: pageNum,
           pdfX,
           pdfY,
@@ -794,9 +827,14 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
 
       return ocrLines;
     } catch (err) {
-      console.warn('Canvas OCR failed:', err);
+      console.error('Canvas OCR failed:', err);
       return [];
     } finally {
+      if (worker) {
+        try {
+          await worker.terminate();
+        } catch {}
+      }
       setIsOcrScanning(false);
     }
   };
@@ -1036,7 +1074,8 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         }
 
         // Auto OCR for scanned pages or images with 0 text stream items
-        if (lines.length === 0 && canvas) {
+        const hasExistingLinesForPage = existingLines.some(l => l.pageNumber === currentPage);
+        if (lines.length === 0 && canvas && !hasExistingLinesForPage) {
           try {
             const ocrLines = await runOcrOnCanvas(canvas, unscaledViewport.width, unscaledViewport.height, currentPage);
             lines.push(...ocrLines);
@@ -1045,19 +1084,14 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           }
         }
 
-        // Sample background color and contrast text color from canvas for each line
+        // Sample background color and contrast text color from canvas for lines if not already set
         lines.forEach(l => {
-          try {
-            const px = Math.min(Math.max(0, Math.round(l.domX * scale)), canvas.width - 1);
-            const py = Math.min(Math.max(0, Math.round(l.domY * scale)), canvas.height - 1);
-            const p = ctx.getImageData(px, py, 1, 1).data;
-            l.bgColor = `rgb(${p[0]}, ${p[1]}, ${p[2]})`;
-            const isDark = (p[0] * 0.299 + p[1] * 0.587 + p[2] * 0.114) < 140;
-            if (isDark) {
-              l.color = '#ffffff';
+          if (!l.bgColor) {
+            try {
+              l.bgColor = sampleBackgroundColor(ctx, l.domX * scale, l.domY * scale, l.domWidth * scale, l.domHeight * scale, canvas.width, canvas.height);
+            } catch (e) {
+              l.bgColor = '#ffffff';
             }
-          } catch (e) {
-            l.bgColor = '#ffffff';
           }
         });
 
@@ -1744,6 +1778,21 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               eCtx.font = `${fStyle}${fWeight}${fSize}px ${line.fontFamily || 'Arial, sans-serif'}`;
               eCtx.textBaseline = 'top';
               eCtx.fillText(line.text, drawX, drawY);
+            }
+          });
+
+          // Also render placed elements (new text, signatures, shapes) on exportCanvas
+          elements.filter(el => el.pageNumber === currentPage).forEach(el => {
+            const elX = (el.x / pageDimensions.width) * exportCanvas.width;
+            const elY = (el.y / pageDimensions.height) * exportCanvas.height;
+            if (el.type === 'text' && el.text) {
+              eCtx.fillStyle = el.color || '#000000';
+              const fStyle = el.isItalic ? 'italic ' : '';
+              const fWeight = el.isBold ? 'bold ' : '';
+              const fSize = Math.round((el.fontSize || 16) * canvasScale);
+              eCtx.font = `${fStyle}${fWeight}${fSize}px ${el.fontFamily || 'Arial, sans-serif'}`;
+              eCtx.textBaseline = 'top';
+              eCtx.fillText(el.text, elX, elY);
             }
           });
 
@@ -2910,10 +2959,33 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           )}
 
           {/* Loading Spinner */}
-          {isRenderingPage && (
+          {isRenderingPage && !isOcrScanning && (
             <div className="absolute inset-0 bg-white/70 backdrop-blur-xs flex flex-col items-center justify-center gap-2 z-10 pointer-events-none">
               <div className="w-9 h-9 border-3 border-[#00bed6] border-t-transparent rounded-full animate-spin"></div>
               <span className="text-xs font-bold text-slate-700">Loading document page...</span>
+            </div>
+          )}
+
+          {/* Active AI OCR Scanning Overlay */}
+          {isOcrScanning && (
+            <div className="absolute inset-0 bg-white/85 backdrop-blur-xs flex flex-col items-center justify-center gap-3 z-50 pointer-events-none">
+              <div className="relative">
+                <div className="w-14 h-14 border-4 border-cyan-100 border-t-[#00bed6] rounded-full animate-spin"></div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <ScanText className="w-6 h-6 text-[#0891b2] animate-pulse" />
+                </div>
+              </div>
+              <div className="text-center px-4">
+                <p className="text-base font-bold text-slate-800">
+                  Reading image text with AI OCR...
+                </p>
+                <p className="text-xs font-semibold text-[#0891b2] mt-1">
+                  {ocrStatusText || 'Detecting text layout and character positions...'}
+                </p>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  100% private in-browser recognition. Files stay on your device.
+                </p>
+              </div>
             </div>
           )}
 

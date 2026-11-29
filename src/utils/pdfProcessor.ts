@@ -2086,27 +2086,33 @@ export async function extractTextFromPdf(
 
   // Otherwise, it's a scanned/image PDF: Run Tesseract.js OCR across pages
   onProgress?.(1, numPages, 'Scanned document detected. Initializing OCR recognition...');
-  const Tesseract = await import('tesseract.js');
+  const tMod = await import('tesseract.js');
+  const Tesseract = (tMod as any).default || tMod;
+  const worker = await Tesseract.createWorker('eng', 1);
   const ocrResults: string[] = [];
 
-  for (let pageNum = 1; pageNum <= numPages; pageNum++) {
-    onProgress?.(pageNum, numPages, `Running OCR recognition on page ${pageNum} of ${numPages}...`);
-    const page = await pdfDoc.getPage(pageNum);
-    const viewport = page.getViewport({ scale: 1.5 });
+  try {
+    for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+      onProgress?.(pageNum, numPages, `Running OCR recognition on page ${pageNum} of ${numPages}...`);
+      const page = await pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.5 });
 
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: ctx, viewport }).promise;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
 
-      const res = await Tesseract.recognize(canvas, 'eng');
-      const text = (res.data.text || '').trim();
-      ocrResults.push(`--- Page ${pageNum} (OCR) ---\n${text || '[No text recognized]'}`);
+        const res = await worker.recognize(canvas, {}, { text: true });
+        const text = (res.data.text || '').trim();
+        ocrResults.push(`--- Page ${pageNum} (OCR) ---\n${text || '[No text recognized]'}`);
+      }
     }
+  } finally {
+    try { await worker.terminate(); } catch {}
   }
 
   return ocrResults.join('\n\n');
@@ -2134,77 +2140,83 @@ export async function createSearchablePdf(
   const helveticaFont = await pdfLibDoc.embedFont(StandardFonts.Helvetica);
 
   options?.onProgress?.(1, numPages, 'Initializing AI OCR Engine...');
-  const Tesseract = await import('tesseract.js');
+  const tMod = await import('tesseract.js');
+  const Tesseract = (tMod as any).default || tMod;
+  const worker = await Tesseract.createWorker('eng', 1);
   const allRecognizedTexts: string[] = [];
 
-  for (let pageNum = 1; pageNum <= numPages; pageNum++) {
-    options?.onProgress?.(pageNum, numPages, `Scanning and recognizing text on page ${pageNum} of ${numPages}...`);
+  try {
+    for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+      options?.onProgress?.(pageNum, numPages, `Scanning and recognizing text on page ${pageNum} of ${numPages}...`);
 
-    const pdfJsPage = await pdfJsDoc.getPage(pageNum);
-    const pdfLibPage = pdfLibDoc.getPage(pageNum - 1);
-    const { width: pageW, height: pageH } = pdfLibPage.getSize();
+      const pdfJsPage = await pdfJsDoc.getPage(pageNum);
+      const pdfLibPage = pdfLibDoc.getPage(pageNum - 1);
+      const { width: pageW, height: pageH } = pdfLibPage.getSize();
 
-    // Render page to canvas for OCR
-    const scale = 1.5;
-    const viewport = pdfJsPage.getViewport({ scale });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.floor(viewport.width);
-    canvas.height = Math.floor(viewport.height);
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) continue;
+      // Render page to canvas for OCR
+      const scale = 1.5;
+      const viewport = pdfJsPage.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) continue;
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await pdfJsPage.render({ canvasContext: ctx, viewport }).promise;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await pdfJsPage.render({ canvasContext: ctx, viewport }).promise;
 
-    // Run Tesseract OCR on page canvas
-    const res = await Tesseract.recognize(canvas, 'eng');
-    const pageText = (res.data.text || '').trim();
-    allRecognizedTexts.push(`--- Page ${pageNum} ---\n${pageText || '[No text detected]'}`);
+      // Run Tesseract OCR on page canvas with blocks: true to get bounding boxes
+      const res = await worker.recognize(canvas, {}, { blocks: true, text: true });
+      const pageText = (res.data.text || '').trim();
+      allRecognizedTexts.push(`--- Page ${pageNum} ---\n${pageText || '[No text detected]'}`);
 
-    // Extract lines and bounding boxes
-    const lines: any[] = [];
-    if ((res.data as any).lines && Array.isArray((res.data as any).lines)) {
-      lines.push(...(res.data as any).lines);
-    } else if (res.data.blocks) {
-      for (const block of res.data.blocks) {
-        for (const p of (block.paragraphs || [])) {
-          for (const l of (p.lines || [])) {
-            lines.push(l);
+      // Extract lines and bounding boxes
+      const lines: any[] = [];
+      if (res.data?.blocks && Array.isArray(res.data.blocks)) {
+        for (const block of res.data.blocks) {
+          for (const p of (block.paragraphs || [])) {
+            for (const l of (p.lines || [])) {
+              lines.push(l);
+            }
           }
+        }
+      } else if ((res.data as any).lines && Array.isArray((res.data as any).lines)) {
+        lines.push(...(res.data as any).lines);
+      }
+
+      const scaleX = pageW / canvas.width;
+      const scaleY = pageH / canvas.height;
+
+      // Draw invisible selectable text at exact OCR bounding box positions
+      for (const l of lines) {
+        const rawText = (l.text || '').trim();
+        if (!rawText) continue;
+
+        // Sanitize string to WinAnsi supported characters for standard Helvetica font
+        const safeText = rawText.replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!safeText) continue;
+
+        const pdfX = Math.max(0, l.bbox.x0 * scaleX);
+        const pdfY = Math.max(0, pageH - (l.bbox.y1 * scaleY));
+        const boxHeight = (l.bbox.y1 - l.bbox.y0) * scaleY;
+        const fontSize = Math.max(6, Math.min(64, Math.round(boxHeight * 0.85)));
+
+        try {
+          pdfLibPage.drawText(safeText, {
+            x: pdfX,
+            y: pdfY,
+            size: fontSize,
+            font: helveticaFont,
+            opacity: 0, // Fully invisible to preserve visuals, fully selectable in PDF viewers
+          });
+        } catch {
+          // Continue if single character fails
         }
       }
     }
-
-    const scaleX = pageW / canvas.width;
-    const scaleY = pageH / canvas.height;
-
-    // Draw invisible selectable text at exact OCR bounding box positions
-    for (const l of lines) {
-      const rawText = (l.text || '').trim();
-      if (!rawText) continue;
-
-      // Sanitize string to WinAnsi supported characters for standard Helvetica font
-      const safeText = rawText.replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!safeText) continue;
-
-      const pdfX = Math.max(0, l.bbox.x0 * scaleX);
-      const pdfY = Math.max(0, pageH - (l.bbox.y1 * scaleY));
-      const boxHeight = (l.bbox.y1 - l.bbox.y0) * scaleY;
-      const fontSize = Math.max(6, Math.min(64, Math.round(boxHeight * 0.85)));
-
-      try {
-        pdfLibPage.drawText(safeText, {
-          x: pdfX,
-          y: pdfY,
-          size: fontSize,
-          font: helveticaFont,
-          opacity: 0, // Fully invisible to preserve visuals, fully selectable in PDF viewers
-        });
-      } catch {
-        // Continue if single character fails
-      }
-    }
+  } finally {
+    try { await worker.terminate(); } catch {}
   }
 
   options?.onProgress?.(numPages, numPages, 'Finalizing searchable PDF document...');
