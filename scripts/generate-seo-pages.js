@@ -11,131 +11,404 @@ const BASE_URL = 'https://www.editeverything.online';
 
 const TOOL_SEO_MAP = {
   'edit': {
+    name: 'PDF Editor',
+    h1: 'Free Online PDF Editor - Edit Existing Text & Sign',
     title: 'Free Online PDF Editor - Edit Existing Text & Sign | EditEverything',
     description: 'Edit existing text in PDFs directly in your browser. Add annotations, images, shapes, and signatures with complete privacy on EditEverything.',
     canonical: `${BASE_URL}/edit`,
+    howTo: [
+      'Upload your PDF file using the file dropzone or click "Choose Files".',
+      'Click directly on existing text to edit it, or use the top toolbar to add signatures, shapes, and annotations.',
+      'Click "Save and Download" to instantly export your edited PDF document.'
+    ],
   },
   'invert-pdf': {
+    name: 'Invert Dark PDF',
+    h1: 'Invert Dark PDF to Clean White Background Online',
     title: 'Invert Dark PDF to Clean White Background Online | EditEverything',
     description: 'Invert black or dark mode PDFs into clean, crisp white documents with sharp black text. Perfect for printing and ink-saving. 100% client-side.',
     canonical: `${BASE_URL}/invert-pdf`,
+    howTo: [
+      'Upload your dark mode, inverted, or black-background PDF document.',
+      'Adjust inversion threshold or ink-saver settings with real-time preview.',
+      'Download your printer-friendly, clean white document instantly.'
+    ],
   },
   'image-text-editor': {
+    name: 'Edit Text in Image (OCR)',
+    h1: 'Edit Text in Image Online with AI OCR',
     title: 'Edit Text in Image Online with OCR AI | EditEverything',
     description: 'Edit text inside JPG, PNG, and scanned images in-place using smart OCR recognition. Matches font style, alignment, and formatting automatically.',
     canonical: `${BASE_URL}/image-text-editor`,
+    howTo: [
+      'Upload any PNG, JPG, or scanned document image.',
+      'AI OCR automatically scans character positions, font sizes, and layout.',
+      'Click on any text in the image to edit in-place, and download your updated image.'
+    ],
   },
   'merge': {
+    name: 'Merge PDF',
+    h1: 'Merge PDF Files Online Free - Combine Multiple PDFs',
     title: 'Merge PDF Files Online Free - Combine PDFs | EditEverything',
     description: 'Combine multiple PDF documents into a single organized file in seconds. Reorder, drag-and-drop, and merge PDFs securely with zero uploads.',
     canonical: `${BASE_URL}/merge`,
+    howTo: [
+      'Select two or more PDF files from your computer or mobile device.',
+      'Drag and drop document thumbnails into your preferred order.',
+      'Click "Merge PDF" to combine all pages into a single organized file.'
+    ],
   },
   'split': {
+    name: 'Split PDF',
+    h1: 'Split PDF Online Free - Separate & Extract PDF Pages',
     title: 'Split PDF Online Free - Extract Pages from PDF | EditEverything',
     description: 'Separate PDF pages or extract custom page ranges into individual documents instantly. Fast, visual, and 100% secure in your browser.',
     canonical: `${BASE_URL}/split`,
+    howTo: [
+      'Select the PDF file you wish to split or extract pages from.',
+      'Choose custom page ranges (e.g. 1-3, 5) or separate every single page.',
+      'Click "Split PDF" and download your extracted files individually or as a ZIP.'
+    ],
   },
   'compress': {
+    name: 'Compress PDF',
+    h1: 'Compress PDF Online Free - Reduce PDF File Size',
     title: 'Compress PDF Online - Reduce PDF File Size Free | EditEverything',
     description: 'Reduce PDF file size up to 80% without losing quality. Optimize documents for email and web sharing with fast client-side compression.',
     canonical: `${BASE_URL}/compress`,
+    howTo: [
+      'Upload the PDF document you want to optimize and shrink.',
+      'Select your preferred compression level (Maximum, Recommended, or Light).',
+      'Download your optimized PDF file with reduced size and crisp readability.'
+    ],
   },
   'delete-pages': {
+    name: 'Delete Pages',
+    h1: 'Delete PDF Pages Online Free - Remove Unwanted Pages',
     title: 'Delete PDF Pages Online Free - Remove Pages from PDF | EditEverything',
     description: 'Visually select and delete unwanted pages from any PDF document. Free, easy, and secure with no file size limits or registration required.',
     canonical: `${BASE_URL}/delete-pages`,
+    howTo: [
+      'Upload your multi-page PDF document to view visual page thumbnails.',
+      'Click on the trash icon or select individual pages you want to remove.',
+      'Click "Save & Download" to get your trimmed, clean PDF file.'
+    ],
   },
   'crop': {
+    name: 'Crop PDF',
+    h1: 'Crop PDF Margins Online Free - Custom PDF Cropper',
     title: 'Crop PDF Online Free - Trim PDF Margins & Pages | EditEverything',
     description: 'Crop PDF margins and select custom page dimensions. Apply cropping to single pages or entire documents with real-time visual preview.',
     canonical: `${BASE_URL}/crop`,
+    howTo: [
+      'Upload your PDF and use the visual crop box to trim margins.',
+      'Choose whether to apply the crop boundary to current page or all pages.',
+      'Click "Apply Crop" to save and download your cropped document.'
+    ],
   },
   'rotate': {
+    name: 'Rotate PDF',
+    h1: 'Rotate PDF Pages Online Free - Permanent Rotation',
     title: 'Rotate PDF Online Free - Rotate PDF Pages Permanently | EditEverything',
     description: 'Rotate PDF pages 90, 180, or 270 degrees clockwise or counterclockwise. Save and download permanently rotated PDF files instantly.',
     canonical: `${BASE_URL}/rotate`,
+    howTo: [
+      'Upload your document and view thumbnails of all pages.',
+      'Click rotate buttons to turn individual pages or all pages 90°, 180°, or 270°.',
+      'Click "Save" to export a permanently rotated PDF document.'
+    ],
   },
   'watermark': {
+    name: 'Watermark PDF',
+    h1: 'Add Watermark to PDF Online Free - Text & Image Stamp',
     title: 'Watermark PDF Online Free - Add Text & Image Watermarks | EditEverything',
     description: 'Protect your PDF files with custom text or image watermarks. Adjust transparency, position, rotation, and font with live preview.',
     canonical: `${BASE_URL}/watermark`,
+    howTo: [
+      'Upload the PDF file you wish to protect or brand.',
+      'Enter custom text (e.g., CONFIDENTIAL, DRAFT) or upload a logo image.',
+      'Adjust font, transparency, angle, and position, then export your watermarked PDF.'
+    ],
   },
   'page-numbers': {
+    name: 'Page Numbers',
+    h1: 'Add Page Numbers to PDF Online Free',
     title: 'Add Page Numbers to PDF Online Free | EditEverything',
     description: 'Number PDF pages with customizable position, font size, and numbering styles like Page X of Y. Instant and completely private.',
     canonical: `${BASE_URL}/page-numbers`,
+    howTo: [
+      'Upload your PDF document.',
+      'Choose page number location (top, bottom, left, center, right) and format.',
+      'Click "Apply Page Numbers" and download your numbered PDF.'
+    ],
   },
   'header-footer': {
+    name: 'Header & Footer',
+    h1: 'Add Header & Footer to PDF Online Free',
     title: 'Add Header & Footer to PDF Online Free | EditEverything',
     description: 'Insert document titles, page numbers, timestamps, and custom text to top and bottom margins of PDF documents.',
     canonical: `${BASE_URL}/header-footer`,
+    howTo: [
+      'Upload your PDF document.',
+      'Type your desired header text (top) and footer text (bottom).',
+      'Adjust margins, font style, and alignment, then save your updated file.'
+    ],
   },
   'bates-numbering': {
+    name: 'Bates Numbering',
+    h1: 'Bates Numbering PDF Online Free - Legal Bates Stamping',
     title: 'Bates Numbering PDF Online Free - Legal Bates Stamping | EditEverything',
     description: 'Apply sequential Bates numbering and legal indexing to PDF documents. Customize prefixes, suffixes, digit length, and placement.',
     canonical: `${BASE_URL}/bates-numbering`,
+    howTo: [
+      'Upload legal documents or exhibits requiring sequential indexing.',
+      'Set custom prefix, start number, digit padding (e.g. 000001), and placement.',
+      'Click "Apply Bates Numbers" to stamp all pages with legal indices.'
+    ],
   },
   'protect': {
+    name: 'Password Protect PDF',
+    h1: 'Password Protect PDF Online Free - Encrypt PDF',
     title: 'Password Protect PDF Online - Encrypt PDF Free | EditEverything',
     description: 'Secure your PDF files with strong password encryption and permission restrictions. Prevent unauthorized viewing, copying, or printing.',
     canonical: `${BASE_URL}/protect`,
+    howTo: [
+      'Upload the PDF file you wish to lock and protect.',
+      'Enter a strong password to encrypt the file contents.',
+      'Download your password-protected PDF file securely.'
+    ],
   },
   'unlock': {
+    name: 'Unlock PDF',
+    h1: 'Unlock Password Protected PDF Online Free',
     title: 'Unlock PDF Online - Remove PDF Password & Restrictions | EditEverything',
     description: 'Remove password security and editing restrictions from your PDF files instantly in your browser.',
     canonical: `${BASE_URL}/unlock`,
+    howTo: [
+      'Upload your password-protected PDF document.',
+      'Enter the document password once to verify authorization.',
+      'Download the fully unlocked PDF without restrictions.'
+    ],
   },
   'flatten': {
+    name: 'Flatten PDF',
+    h1: 'Flatten PDF Online Free - Lock Forms & Annotations',
     title: 'Flatten PDF Online Free - Lock Form Fields & Annotations | EditEverything',
     description: 'Flatten interactive PDF forms, signatures, and annotations into non-editable static document layers to prevent tampering.',
     canonical: `${BASE_URL}/flatten`,
+    howTo: [
+      'Upload a PDF with fillable form fields, comments, or digital signatures.',
+      'Click "Flatten PDF" to permanently burn interactive elements into page visuals.',
+      'Download the secure, tamper-proof flattened document.'
+    ],
   },
   'grayscale': {
+    name: 'Grayscale PDF',
+    h1: 'Grayscale PDF Online Free - Convert Color PDF to B&W',
     title: 'Grayscale PDF Online Free - Convert Color PDF to B&W | EditEverything',
     description: 'Convert color PDF documents to clean black and white or grayscale. Save printer toner and reduce file size effortlessly.',
     canonical: `${BASE_URL}/grayscale`,
+    howTo: [
+      'Upload your full-color PDF file.',
+      'Choose grayscale conversion mode for ink saving and clean monochrome output.',
+      'Download your black & white PDF ready for high-speed printing.'
+    ],
   },
   'resize': {
+    name: 'Resize PDF Page Dimensions',
+    h1: 'Resize PDF Page Dimensions Online - A4, Letter, Legal',
     title: 'Resize PDF Page Dimensions Online - A4, Letter, Legal | EditEverything',
     description: 'Change PDF page size and aspect ratio to standard formats like A4, US Letter, Legal, or custom dimensions.',
     canonical: `${BASE_URL}/resize`,
+    howTo: [
+      'Upload the document you need to standardize.',
+      'Select standard target size (A4, US Letter, Legal) or enter custom dimensions.',
+      'Click "Resize PDF" and download your re-dimensioned document.'
+    ],
   },
   'pdf-to-images': {
+    name: 'PDF to JPG / PNG',
+    h1: 'Convert PDF to JPG & PNG Online Free',
     title: 'Convert PDF to JPG / PNG Online Free | EditEverything',
     description: 'Convert and extract every page of your PDF into high-quality JPG or PNG images. Download individual pages or all as a ZIP file.',
     canonical: `${BASE_URL}/pdf-to-images`,
+    howTo: [
+      'Upload your PDF document.',
+      'Choose your preferred image format (JPG or PNG) and image quality.',
+      'Download individual page images or all pages packed in a convenient ZIP file.'
+    ],
   },
   'images-to-pdf': {
+    name: 'JPG to PDF',
+    h1: 'Convert JPG & PNG Images to PDF Online Free',
     title: 'Convert JPG & PNG Images to PDF Online Free | EditEverything',
     description: 'Turn multiple JPG, PNG, or WebP images into a single combined PDF document. Reorder photos and adjust orientation easily.',
     canonical: `${BASE_URL}/images-to-pdf`,
+    howTo: [
+      'Select or drag-and-drop one or more JPG, PNG, or WebP photos.',
+      'Reorder image cards and set page orientation (portrait/landscape).',
+      'Click "Convert to PDF" to generate a polished multi-page document.'
+    ],
   },
   'pdf-to-text': {
+    name: 'PDF to Text',
+    h1: 'Convert PDF to Text Online Free - Extract Document Text',
     title: 'Convert PDF to Text Online Free - Extract Text from PDF | EditEverything',
     description: 'Extract editable text from PDF documents quickly and accurately. Download as TXT or copy directly to clipboard.',
     canonical: `${BASE_URL}/pdf-to-text`,
+    howTo: [
+      'Upload your PDF document containing readable text or scans.',
+      'The tool instantly extracts all text characters and paragraphs.',
+      'Copy extracted text to clipboard or download as a clean .txt file.'
+    ],
   },
   'ocr': {
+    name: 'OCR Searchable PDF',
+    h1: 'OCR Searchable PDF Online Free - Make Scanned PDF Searchable',
     title: 'OCR Searchable PDF Online Free - Make Scanned PDF Searchable | EditEverything',
     description: 'Recognize text in scanned documents and images using browser-based AI OCR. Make non-selectable PDFs searchable and copyable.',
     canonical: `${BASE_URL}/ocr`,
+    howTo: [
+      'Upload a scanned PDF or photo of a physical document.',
+      'AI OCR scans each page to recognize letters, words, and sentences.',
+      'Download your searchable PDF with an invisible selectable text layer.'
+    ],
   },
   'metadata': {
+    name: 'Edit PDF Metadata',
+    h1: 'Edit PDF Metadata Online Free - Change Title, Author, Keywords',
     title: 'Edit PDF Metadata Online Free - Change Title, Author, Keywords | EditEverything',
     description: 'View and edit PDF metadata properties including Title, Author, Subject, Keywords, Creator, and Producer tags.',
     canonical: `${BASE_URL}/metadata`,
+    howTo: [
+      'Upload your PDF document to inspect its internal metadata properties.',
+      'Edit or wipe Title, Author, Subject, Keywords, and Creator fields.',
+      'Save and download your updated PDF with clean metadata.'
+    ],
   },
   'whiteout': {
+    name: 'Whiteout & Redact',
+    h1: 'Whiteout & Redact PDF Online Free - Erase Sensitive Info',
     title: 'Whiteout & Redact PDF Online Free - Erase Sensitive Info | EditEverything',
     description: 'Permanently blackout or whiteout sensitive information, personal data, and confidential text in PDF documents with zero traces.',
     canonical: `${BASE_URL}/whiteout`,
+    howTo: [
+      'Upload the document containing private data or sensitive figures.',
+      'Draw whiteout or blackout redaction rectangles over confidential regions.',
+      'Export the permanently redacted PDF with underlying information erased.'
+    ],
   },
   'fill-sign': {
+    name: 'Fill & Sign PDF',
+    h1: 'Fill & Sign PDF Online Free - Legally Compliant Electronic Signature',
     title: 'Fill & Sign PDF Online Free - Electronic Signature | EditEverything',
     description: 'Fill out PDF forms and add legally compliant electronic signatures. Type, draw, or upload your signature directly in your browser.',
     canonical: `${BASE_URL}/fill-sign`,
+    howTo: [
+      'Upload your PDF form, agreement, contract, or lease.',
+      'Fill out text fields and add checkmarks or dates.',
+      'Draw or type your signature, position it on the signature line, and download.'
+    ],
   },
 };
+
+function buildSemanticToolHtml(toolId, meta) {
+  const allToolLinks = Object.entries(TOOL_SEO_MAP)
+    .map(([id, t]) => `<li><a href="/${id}" class="text-cyan-700 hover:text-cyan-900 font-medium text-sm underline">${t.name}</a></li>`)
+    .join('\n');
+
+  return `
+    <div class="min-h-screen flex flex-col bg-white text-[#2c3e50]">
+      <!-- Header -->
+      <header class="border-b border-slate-200 bg-white/95 backdrop-blur-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <a href="/" class="flex items-center gap-2.5 text-xl font-black text-slate-800 tracking-tight" aria-label="EditEverything Home">
+            <span class="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-teal-400 flex items-center justify-center text-white font-black text-base shadow-sm">E</span>
+            <span>EditEverything</span>
+          </a>
+          <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
+            <a href="/edit" class="hover:text-cyan-600 transition">PDF Editor</a>
+            <a href="/merge" class="hover:text-cyan-600 transition">Merge PDF</a>
+            <a href="/split" class="hover:text-cyan-600 transition">Split PDF</a>
+            <a href="/compress" class="hover:text-cyan-600 transition">Compress</a>
+            <a href="/image-text-editor" class="hover:text-cyan-600 transition">Image OCR</a>
+          </nav>
+        </div>
+      </header>
+
+      <!-- Main Tool Content -->
+      <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-12 sm:py-16">
+        <div class="text-center mb-10">
+          <h1 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
+            ${meta.h1}
+          </h1>
+          <p class="text-base sm:text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
+            ${meta.description}
+          </p>
+        </div>
+
+        <!-- Interactive Tool Container Placeholder -->
+        <div class="bg-slate-50 border-2 border-dashed border-cyan-300 rounded-2xl p-8 sm:p-14 text-center my-8 shadow-sm">
+          <div class="w-14 h-14 bg-cyan-100 rounded-full flex items-center justify-center mx-auto mb-4 text-cyan-600 font-bold text-2xl">
+            ↑
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">Upload File to Start</h2>
+          <p class="text-slate-500 text-sm max-w-md mx-auto mb-6">Drag and drop your file here or click below. 100% private in-browser processing.</p>
+          <a href="/${toolId}" class="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold shadow-md hover:shadow-lg transition">
+            Select File to ${meta.name}
+          </a>
+        </div>
+
+        <!-- How To Use Section -->
+        <section class="my-16 border-t border-slate-200 pt-12">
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-800 text-center mb-8">
+            How to ${meta.name} in 3 Simple Steps
+          </h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+              <div class="w-8 h-8 rounded-full bg-cyan-100 text-cyan-700 font-black flex items-center justify-center mb-4">1</div>
+              <h3 class="font-bold text-slate-800 mb-2">Upload Document</h3>
+              <p class="text-slate-600 text-sm">${meta.howTo[0]}</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+              <div class="w-8 h-8 rounded-full bg-cyan-100 text-cyan-700 font-black flex items-center justify-center mb-4">2</div>
+              <h3 class="font-bold text-slate-800 mb-2">Customize & Edit</h3>
+              <p class="text-slate-600 text-sm">${meta.howTo[1]}</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+              <div class="w-8 h-8 rounded-full bg-cyan-100 text-cyan-700 font-black flex items-center justify-center mb-4">3</div>
+              <h3 class="font-bold text-slate-800 mb-2">Instant Download</h3>
+              <p class="text-slate-600 text-sm">${meta.howTo[2]}</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Privacy & Security Guarantee -->
+        <section class="my-12 bg-slate-50 border border-slate-200 rounded-2xl p-8">
+          <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <span>🔒</span> 100% Private Client-Side Processing
+          </h2>
+          <p class="text-slate-600 text-sm leading-relaxed mb-4">
+            EditEverything operates directly inside your web browser using modern WebAssembly and HTML5 technology. Your documents are never uploaded to remote servers, external databases, or third-party cloud queues. All modifications happen locally on your device for absolute confidentiality.
+          </p>
+        </section>
+
+        <!-- Popular Tools Directory -->
+        <section class="my-16 border-t border-slate-200 pt-12">
+          <h2 class="text-xl font-bold text-slate-800 mb-6">Explore More PDF & Image Tools</h2>
+          <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 list-none p-0">
+            ${allToolLinks}
+          </ul>
+        </section>
+      </main>
+
+      <!-- Footer -->
+      <footer class="border-t border-slate-200 bg-white py-8 text-center text-xs text-slate-500">
+        <p>© 2026 EditEverything. Free, private, and secure online document suite.</p>
+      </footer>
+    </div>
+  `;
+}
 
 function generateSeoPages() {
   if (!fs.existsSync(indexHtmlPath)) {
@@ -168,19 +441,28 @@ function generateSeoPages() {
     toolHtml = toolHtml.replace(/<meta\s+name=["']twitter:description["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="twitter:description" content="${meta.description}" />`);
     toolHtml = toolHtml.replace(/<meta\s+name=["']twitter:url["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="twitter:url" content="${meta.canonical}" />`);
 
-    // 6. Replace Schema JSON-LD WebApplication url
+    // 6. Replace Schema JSON-LD WebApplication url & name
     toolHtml = toolHtml.replace(/"url":\s*"https:\/\/www\.editeverything\.online\/"/, `"url": "${meta.canonical}"`);
+    toolHtml = toolHtml.replace(/"name":\s*"EditEverything"/, `"name": "${meta.name} - EditEverything"`);
 
-    // Write to dist/<toolId>/index.html
+    // 7. Embed Rich Pre-Rendered Semantic HTML Content into <div id="root"></div>
+    const semanticContent = buildSemanticToolHtml(toolId, meta);
+    toolHtml = toolHtml.replace(/<div id="root"><\/div>/, `<div id="root">${semanticContent}</div>`);
+
+    // 8. Write to dist/<toolId>/index.html
     const toolDir = path.join(distDir, toolId);
     if (!fs.existsSync(toolDir)) {
       fs.mkdirSync(toolDir, { recursive: true });
     }
     fs.writeFileSync(path.join(toolDir, 'index.html'), toolHtml, 'utf-8');
+
+    // 9. Write to dist/<toolId>.html for cleanUrls direct serving
+    fs.writeFileSync(path.join(distDir, `${toolId}.html`), toolHtml, 'utf-8');
+
     count++;
   }
 
-  console.log(`[SEO Builder] Successfully generated ${count} pre-rendered static SEO tool pages in dist/!`);
+  console.log(`[SEO Builder] Successfully generated ${count} pre-rendered static SEO tool pages (both .html and /index.html) in dist/!`);
 }
 
 generateSeoPages();

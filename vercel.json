@@ -1,4 +1,6 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
   "redirects": [
     {
       "source": "/:path*",
@@ -33,6 +35,31 @@
     }
   ],
   "rewrites": [
+    { "source": "/edit", "destination": "/edit/index.html" },
+    { "source": "/invert-pdf", "destination": "/invert-pdf/index.html" },
+    { "source": "/image-text-editor", "destination": "/image-text-editor/index.html" },
+    { "source": "/merge", "destination": "/merge/index.html" },
+    { "source": "/split", "destination": "/split/index.html" },
+    { "source": "/compress", "destination": "/compress/index.html" },
+    { "source": "/delete-pages", "destination": "/delete-pages/index.html" },
+    { "source": "/crop", "destination": "/crop/index.html" },
+    { "source": "/rotate", "destination": "/rotate/index.html" },
+    { "source": "/watermark", "destination": "/watermark/index.html" },
+    { "source": "/page-numbers", "destination": "/page-numbers/index.html" },
+    { "source": "/header-footer", "destination": "/header-footer/index.html" },
+    { "source": "/bates-numbering", "destination": "/bates-numbering/index.html" },
+    { "source": "/protect", "destination": "/protect/index.html" },
+    { "source": "/unlock", "destination": "/unlock/index.html" },
+    { "source": "/flatten", "destination": "/flatten/index.html" },
+    { "source": "/grayscale", "destination": "/grayscale/index.html" },
+    { "source": "/resize", "destination": "/resize/index.html" },
+    { "source": "/pdf-to-images", "destination": "/pdf-to-images/index.html" },
+    { "source": "/images-to-pdf", "destination": "/images-to-pdf/index.html" },
+    { "source": "/pdf-to-text", "destination": "/pdf-to-text/index.html" },
+    { "source": "/ocr", "destination": "/ocr/index.html" },
+    { "source": "/metadata", "destination": "/metadata/index.html" },
+    { "source": "/whiteout", "destination": "/whiteout/index.html" },
+    { "source": "/fill-sign", "destination": "/fill-sign/index.html" },
     {
       "source": "/(.*)",
       "destination": "/index.html"
