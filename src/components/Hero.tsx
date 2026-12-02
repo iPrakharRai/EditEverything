@@ -1,4 +1,5 @@
 import { useLanguage } from '../i18n/LanguageContext';
+import { handleSpaNavigation } from '../utils/spaLink';
 import { generateSampleImage } from '../utils/sampleImages';
 import { WaterBackground } from './WaterBackground';
 import React, { useRef } from 'react';
@@ -98,13 +99,14 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
               <span>{t('hero.uploadBtn', 'Upload PDF or Image')}</span>
             </button>
 
-            <button
-              onClick={() => onSelectTool('edit')}
+            <a
+              href="/edit"
+              onClick={(e) => handleSpaNavigation(e, () => onSelectTool('edit'))}
               className="w-full sm:w-auto px-6 py-4 sm:py-4.5 text-sm sm:text-base font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] rounded-xl sm:rounded-2xl transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{t('hero.exploreBtn', 'Explore All Tools')}</span>
               <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500" />
-            </button>
+            </a>
           </div>
 
           {/* Instant Sample PDF Buttons */}

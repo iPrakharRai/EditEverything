@@ -1,4 +1,5 @@
 import { useLanguage } from '../i18n/LanguageContext';
+import { handleSpaNavigation } from '../utils/spaLink';
 import React, { useState, Suspense, lazy } from 'react';
 import { 
   ShieldCheck, 
@@ -208,15 +209,15 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 gap-y-2 text-xs">
             {ALL_TOOLS.map((item, idx) => (
-              <button
+              <a
                 key={idx}
-                type="button"
-                onClick={() => onSelectTool(item.toolId)}
-                className="text-left text-slate-300 hover:text-cyan-400 transition cursor-pointer truncate py-1"
+                href={`/${item.toolId}`}
+                onClick={(e) => handleSpaNavigation(e, () => onSelectTool(item.toolId))}
+                className="block text-left text-slate-300 hover:text-cyan-400 transition cursor-pointer truncate py-1"
                 title={t('tool.' + item.toolId + '.name', item.name)}
               >
                 {t('tool.' + item.toolId + '.name', item.name)}
-              </button>
+              </a>
             ))}
           </div>
         </div>

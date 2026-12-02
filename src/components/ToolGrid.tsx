@@ -1,4 +1,5 @@
 import { useLanguage } from '../i18n/LanguageContext';
+import { handleSpaNavigation } from '../utils/spaLink';
 import React, { useState } from 'react';
 import { 
   PenTool, 
@@ -136,10 +137,11 @@ export const ToolGrid: React.FC<ToolGridProps> = ({ onSelectTool }) => {
           const IconComponent = ICON_MAP[tool.icon] || FileText;
 
           return (
-            <button
+            <a
               key={tool.id}
-              onClick={() => onSelectTool(tool.id)}
-              className="group text-left p-5 sm:p-6 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-cyan-300 hover:bg-white transition duration-200 flex flex-col justify-between relative overflow-hidden active:scale-[0.99]"
+              href={`/${tool.id}`}
+              onClick={(e) => handleSpaNavigation(e, () => onSelectTool(tool.id))}
+              className="group text-left p-5 sm:p-6 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-cyan-300 hover:bg-white transition duration-200 flex flex-col justify-between relative overflow-hidden active:scale-[0.99] no-underline"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -170,7 +172,7 @@ export const ToolGrid: React.FC<ToolGridProps> = ({ onSelectTool }) => {
                 <span>{t('tools.launch', 'Launch tool')}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition" />
               </div>
-            </button>
+            </a>
           );
         })}
       </div>

@@ -312,6 +312,138 @@ const TOOL_SEO_MAP = {
   },
 };
 
+function buildToolJsonLd(toolId, meta) {
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        name: `${meta.name} - EditEverything`,
+        url: meta.canonical,
+        description: meta.description,
+        applicationCategory: 'BusinessApplication, UtilitiesApplication',
+        operatingSystem: 'All',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+        isPartOf: {
+          '@type': 'WebSite',
+          name: 'EditEverything',
+          url: `${BASE_URL}/`,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'EditEverything',
+            item: `${BASE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: meta.name,
+            item: meta.canonical,
+          },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: [
+          {
+            '@type': 'Question',
+            name: `How do I use ${meta.name} on EditEverything?`,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: meta.howTo.join(' '),
+            },
+          },
+          {
+            '@type': 'Question',
+            name: `Is ${meta.name} free and private?`,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: `Yes. EditEverything processes your files 100% locally inside your browser using WebAssembly. Nothing is uploaded to external servers, and there are no watermarks or registration required.`,
+            },
+          },
+        ],
+      },
+    ],
+  };
+
+  return `<script type="application/ld+json">\n${JSON.stringify(schema, null, 2)}\n    </script>`;
+}
+
+function buildHomepageSemanticHtml() {
+  const toolCards = Object.entries(TOOL_SEO_MAP)
+    .map(([id, t]) => `
+      <a href="/${id}" class="block p-5 bg-white border border-slate-200 rounded-2xl hover:border-cyan-400 transition">
+        <h3 class="text-lg font-bold text-slate-800 mb-1.5">${t.name}</h3>
+        <p class="text-sm text-slate-600">${t.description}</p>
+      </a>`)
+    .join('\n');
+
+  return `
+    <div class="min-h-screen flex flex-col bg-white text-[#2c3e50]">
+      <header class="border-b border-slate-200 bg-white/95 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          <a href="/" class="flex items-center gap-2 text-xl font-extrabold text-slate-900">
+            <span>EditEverything</span>
+          </a>
+          <nav class="hidden lg:flex items-center gap-4 text-sm font-semibold text-slate-700">
+            <a href="/compress">Compress</a>
+            <a href="/edit">Edit</a>
+            <a href="/fill-sign">Fill &amp; Sign</a>
+            <a href="/merge">Merge</a>
+            <a href="/invert-pdf">Invert PDF</a>
+            <a href="/image-text-editor">Edit Image Text (OCR)</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-12 sm:py-16">
+        <section class="text-center mb-14">
+          <h1 class="text-4xl sm:text-6xl font-black text-slate-800 tracking-tight mb-5">
+            Easy, pleasant and productive PDF &amp; Image editor &amp; tools
+          </h1>
+          <p class="text-lg text-slate-600 max-w-3xl mx-auto mb-8">
+            EditEverything (editeverything.online) is a free, 100% private online PDF and image editor. Edit existing text directly in PDFs and images with AI OCR, invert dark PDFs to clean white, merge, split, compress, and sign files with zero server uploads.
+          </p>
+          <div class="flex flex-wrap justify-center gap-3">
+            <a href="/edit" class="px-6 py-3 rounded-xl bg-cyan-600 text-white font-bold">Open PDF Editor</a>
+            <a href="/image-text-editor" class="px-6 py-3 rounded-xl bg-slate-100 text-slate-800 font-bold">Edit Text in Image (OCR)</a>
+            <a href="/invert-pdf" class="px-6 py-3 rounded-xl bg-slate-100 text-slate-800 font-bold">Invert Dark PDF</a>
+          </div>
+        </section>
+
+        <section aria-labelledby="all-tools-directory" class="mb-16">
+          <h2 id="all-tools-directory" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-6">
+            All Free Online PDF &amp; Image Tools
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${toolCards}
+          </div>
+        </section>
+
+        <section class="bg-slate-50 border border-slate-200 rounded-2xl p-8">
+          <h2 class="text-2xl font-bold text-slate-800 mb-3">100% Private Browser Processing</h2>
+          <p class="text-slate-600 text-sm leading-relaxed">
+            Every EditEverything tool processes your PDFs and images directly inside your own browser using WebAssembly and HTML5 Canvas. Your documents never leave your device.
+          </p>
+        </section>
+      </main>
+
+      <footer class="border-t border-slate-200 bg-slate-900 text-slate-300 py-8 text-center text-xs">
+        <p>© 2026 EditEverything (www.editeverything.online). Free, private online PDF &amp; image editor.</p>
+      </footer>
+    </div>
+  `;
+}
+
 function buildSemanticToolHtml(toolId, meta) {
   const allToolLinks = Object.entries(TOOL_SEO_MAP)
     .map(([id, t]) => `<li><a href="/${id}" class="text-cyan-700 hover:text-cyan-900 font-medium text-sm underline">${t.name}</a></li>`)
@@ -372,7 +504,7 @@ function buildSemanticToolHtml(toolId, meta) {
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
               <div class="w-8 h-8 rounded-full bg-cyan-100 text-cyan-700 font-black flex items-center justify-center mb-4">2</div>
-              <h3 class="font-bold text-slate-800 mb-2">Customize & Edit</h3>
+              <h3 class="font-bold text-slate-800 mb-2">Customize &amp; Edit</h3>
               <p class="text-slate-600 text-sm">${meta.howTo[1]}</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
@@ -383,19 +515,30 @@ function buildSemanticToolHtml(toolId, meta) {
           </div>
         </section>
 
-        <!-- Privacy & Security Guarantee -->
+        <!-- Privacy & FAQ Section -->
         <section class="my-12 bg-slate-50 border border-slate-200 rounded-2xl p-8">
           <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
             <span>🔒</span> 100% Private Client-Side Processing
           </h2>
-          <p class="text-slate-600 text-sm leading-relaxed mb-4">
+          <p class="text-slate-600 text-sm leading-relaxed mb-6">
             EditEverything operates directly inside your web browser using modern WebAssembly and HTML5 technology. Your documents are never uploaded to remote servers, external databases, or third-party cloud queues. All modifications happen locally on your device for absolute confidentiality.
           </p>
+          <h3 class="text-lg font-bold text-slate-800 mb-3">Frequently Asked Questions</h3>
+          <dl class="space-y-4 text-sm">
+            <div>
+              <dt class="font-bold text-slate-800">How do I use ${meta.name} online for free?</dt>
+              <dd class="text-slate-600 mt-1">${meta.howTo.join(' ')}</dd>
+            </div>
+            <div>
+              <dt class="font-bold text-slate-800">Are my files uploaded to any server?</dt>
+              <dd class="text-slate-600 mt-1">No. Every step runs locally in your browser on EditEverything (www.editeverything.online), keeping confidential files private.</dd>
+            </div>
+          </dl>
         </section>
 
         <!-- Popular Tools Directory -->
         <section class="my-16 border-t border-slate-200 pt-12">
-          <h2 class="text-xl font-bold text-slate-800 mb-6">Explore More PDF & Image Tools</h2>
+          <h2 class="text-xl font-bold text-slate-800 mb-6">Explore More PDF &amp; Image Tools</h2>
           <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 list-none p-0">
             ${allToolLinks}
           </ul>
@@ -404,7 +547,7 @@ function buildSemanticToolHtml(toolId, meta) {
 
       <!-- Footer -->
       <footer class="border-t border-slate-200 bg-white py-8 text-center text-xs text-slate-500">
-        <p>© 2026 EditEverything. Free, private, and secure online document suite.</p>
+        <p>© 2026 EditEverything (www.editeverything.online). Free, private, and secure online document suite.</p>
       </footer>
     </div>
   `;
@@ -417,6 +560,12 @@ function generateSeoPages() {
   }
 
   const baseHtml = fs.readFileSync(indexHtmlPath, 'utf-8');
+
+  // 1. Pre-render the root Homepage (dist/index.html) with full semantic H1 & crawlable tool links
+  const homeSemanticContent = buildHomepageSemanticHtml();
+  const homeHtml = baseHtml.replace(/<div id="root"><\/div>/, `<div id="root">${homeSemanticContent}</div>`);
+  fs.writeFileSync(indexHtmlPath, homeHtml, 'utf-8');
+
   let count = 0;
 
   for (const [toolId, meta] of Object.entries(TOOL_SEO_MAP)) {
@@ -428,8 +577,12 @@ function generateSeoPages() {
     // 2. Replace Canonical Tag
     toolHtml = toolHtml.replace(/<link\s+rel=["']canonical["']\s+href=["'][^"']*["']\s*\/?>/i, `<link rel="canonical" href="${meta.canonical}" />`);
 
-    // 3. Replace Meta Description
+    // 3. Replace Meta Description & Keywords
     toolHtml = toolHtml.replace(/<meta\s+name=["']description["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="description" content="${meta.description}" />`);
+    toolHtml = toolHtml.replace(
+      /<meta\s+name=["']keywords["']\s+content=["'][^"']*["']\s*\/?>/i,
+      `<meta name="keywords" content="${meta.name}, ${meta.name} online free, EditEverything ${meta.name}, editeverything.online, free PDF tools, private client-side PDF editor" />`
+    );
 
     // 4. Replace OpenGraph Tags
     toolHtml = toolHtml.replace(/<meta\s+property=["']og:title["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta property="og:title" content="${meta.title}" />`);
@@ -441,9 +594,11 @@ function generateSeoPages() {
     toolHtml = toolHtml.replace(/<meta\s+name=["']twitter:description["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="twitter:description" content="${meta.description}" />`);
     toolHtml = toolHtml.replace(/<meta\s+name=["']twitter:url["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="twitter:url" content="${meta.canonical}" />`);
 
-    // 6. Replace Schema JSON-LD WebApplication url & name
-    toolHtml = toolHtml.replace(/"url":\s*"https:\/\/www\.editeverything\.online\/"/, `"url": "${meta.canonical}"`);
-    toolHtml = toolHtml.replace(/"name":\s*"EditEverything"/, `"name": "${meta.name} - EditEverything"`);
+    // 6. Replace Schema JSON-LD cleanly with tool-specific WebApplication + BreadcrumbList + FAQPage
+    toolHtml = toolHtml.replace(
+      /<script type="application\/ld\+json">[\s\S]*?<\/script>/i,
+      buildToolJsonLd(toolId, meta)
+    );
 
     // 7. Embed Rich Pre-Rendered Semantic HTML Content into <div id="root"></div>
     const semanticContent = buildSemanticToolHtml(toolId, meta);
@@ -462,7 +617,7 @@ function generateSeoPages() {
     count++;
   }
 
-  console.log(`[SEO Builder] Successfully generated ${count} pre-rendered static SEO tool pages (both .html and /index.html) in dist/!`);
+  console.log(`[SEO Builder] Successfully pre-rendered Homepage + ${count} static SEO tool pages (both .html and /index.html) in dist/!`);
 }
 
 generateSeoPages();

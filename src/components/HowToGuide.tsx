@@ -1,4 +1,5 @@
 import { useLanguage } from '../i18n/LanguageContext';
+import { handleSpaNavigation } from '../utils/spaLink';
 import React from 'react';
 import { 
   ScanText,
@@ -53,13 +54,14 @@ export const HowToGuide: React.FC<HowToGuideProps> = ({ onSelectTool }) => {
             <p className="text-sm text-slate-600 leading-relaxed mb-3">
               {t('guide.ocrCardDesc', 'Upload any JPG or PNG. Our AI OCR detects words with exact coordinates, matches font styles and alignment, and lets you edit in-place and download.')}
             </p>
-            <button 
-              onClick={() => onSelectTool('image-text-editor')}
-              className="text-xs font-bold text-cyan-800 hover:text-cyan-900 flex items-center gap-1 cursor-pointer"
+            <a 
+              href="/image-text-editor"
+              onClick={(e) => handleSpaNavigation(e, () => onSelectTool('image-text-editor'))}
+              className="text-xs font-bold text-cyan-800 hover:text-cyan-900 inline-flex items-center gap-1 cursor-pointer"
             >
               <span>{t('guide.tryOcrBtn', 'Try Image Text Editor')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            </a>
           </div>
 
           <div className="p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-sky-50/40 hover:border-sky-300 transition group">
@@ -171,13 +173,14 @@ export const HowToGuide: React.FC<HowToGuideProps> = ({ onSelectTool }) => {
           </div>
 
           <div className="mt-8 text-center sm:text-left">
-            <button
-              onClick={() => onSelectTool('edit')}
+            <a
+              href="/edit"
+              onClick={(e) => handleSpaNavigation(e, () => onSelectTool('edit'))}
               className="px-6 py-3 bg-gradient-to-r from-[#00bed6] to-[#0891b2] hover:from-[#00abc1] hover:to-[#0e7490] text-white font-bold rounded-xl shadow-md transition active:scale-95 inline-flex items-center gap-2 cursor-pointer text-sm"
             >
               <span>{t('guide.readyCta', 'Ready to edit your PDF online?')}</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </a>
           </div>
         </div>
 
@@ -191,12 +194,13 @@ export const HowToGuide: React.FC<HowToGuideProps> = ({ onSelectTool }) => {
               {t('guide.desktopSubtitle', 'Edit in your browser with Safari, Chrome, Edge, or Firefox. Same features, lightning-fast rendering, and your files stay private in your local browser session.')}
             </p>
           </div>
-          <button
-            onClick={() => onSelectTool('edit')}
+          <a
+            href="/edit"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('edit'))}
             className="px-6 py-3 border border-sky-400 text-sky-700 hover:bg-sky-50 bg-white rounded-xl font-bold text-sm shadow-xs transition shrink-0 cursor-pointer"
           >
             {t('guide.launchEditor', 'Launch Online Editor')}
-          </button>
+          </a>
         </div>
 
       </div>

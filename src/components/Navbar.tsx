@@ -1,4 +1,5 @@
 import { useLanguage } from '../i18n/LanguageContext';
+import { handleSpaNavigation } from '../utils/spaLink';
 import React, { useState, useRef, useEffect, Suspense, lazy } from 'react';
 import { createPortal } from 'react-dom';
 import { 
@@ -109,8 +110,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
           {/* Left: Brand Logo & Main Nav Items */}
           <div className="flex items-center gap-2 sm:gap-4 lg:gap-5 xl:gap-7 min-w-0">
             {/* Logo: Cyan-Teal EE Badge + EditEverything */}
-            <button 
-              onClick={onGoHome} 
+            <a 
+              href="/"
+              onClick={(e) => handleSpaNavigation(e, onGoHome)} 
               className="flex items-center gap-2 group cursor-pointer text-left transition active:scale-95 shrink-0"
             >
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#00e5ff] via-[#00bed6] to-[#0891b2] flex items-center justify-center text-white font-black text-xs sm:text-sm tracking-tight shadow-md shadow-cyan-500/25 group-hover:scale-105 transition-transform">
@@ -119,7 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
               <span className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight shrink-0">
                 Edit<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00b4d8] to-[#0891b2]">Everything</span>
               </span>
-            </button>
+            </a>
 
             {/* Navigation links matching screenshot - compact, elegant and never overflows */}
             <nav className="hidden lg:flex items-center gap-1 xl:gap-2 text-xs xl:text-sm font-semibold text-slate-700 whitespace-nowrap min-w-0">
@@ -138,47 +140,53 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isMegaMenuOpen ? 'rotate-180 text-[#00bed6]' : 'text-slate-500'}`} />
               </button>
 
-              <button 
-                onClick={() => handleToolClick('compress')} 
+              <a 
+                href="/compress"
+                onClick={(e) => handleSpaNavigation(e, () => handleToolClick('compress'))} 
                 className="px-2 xl:px-2.5 py-1.5 hover:text-slate-900 hover:bg-slate-100/70 rounded-lg transition cursor-pointer shrink-0"
               >
                 {t('nav.compress', 'Compress')}
-              </button>
+              </a>
 
-              <button 
-                onClick={() => handleToolClick('edit')} 
+              <a 
+                href="/edit"
+                onClick={(e) => handleSpaNavigation(e, () => handleToolClick('edit'))} 
                 className="px-2 xl:px-2.5 py-1.5 hover:text-slate-900 hover:bg-slate-100/70 rounded-lg transition cursor-pointer shrink-0"
               >
                 {t('nav.edit', 'Edit')}
-              </button>
+              </a>
 
-              <button 
-                onClick={() => handleToolClick('fill-sign')} 
+              <a 
+                href="/fill-sign"
+                onClick={(e) => handleSpaNavigation(e, () => handleToolClick('fill-sign'))} 
                 className="px-2 xl:px-2.5 py-1.5 hover:text-slate-900 hover:bg-slate-100/70 rounded-lg transition cursor-pointer shrink-0"
               >
                 {t('nav.fillSign', 'Fill & Sign')}
-              </button>
+              </a>
 
-              <button 
-                onClick={() => handleToolClick('merge')} 
+              <a 
+                href="/merge"
+                onClick={(e) => handleSpaNavigation(e, () => handleToolClick('merge'))} 
                 className="hidden xl:block px-2 xl:px-2.5 py-1.5 hover:text-slate-900 hover:bg-slate-100/70 rounded-lg transition cursor-pointer shrink-0"
               >
                 {t('nav.merge', 'Merge')}
-              </button>
+              </a>
 
-              <button 
-                onClick={() => handleToolClick('delete-pages')} 
+              <a 
+                href="/delete-pages"
+                onClick={(e) => handleSpaNavigation(e, () => handleToolClick('delete-pages'))} 
                 className="hidden 2xl:block px-2 xl:px-2.5 py-1.5 hover:text-slate-900 hover:bg-slate-100/70 rounded-lg transition cursor-pointer shrink-0"
               >
                 {t('nav.deletePages', 'Delete Pages')}
-              </button>
+              </a>
 
-              <button 
-                onClick={() => handleToolClick('crop')} 
+              <a 
+                href="/crop"
+                onClick={(e) => handleSpaNavigation(e, () => handleToolClick('crop'))} 
                 className="hidden 2xl:block px-2 xl:px-2.5 py-1.5 hover:text-slate-900 hover:bg-slate-100/70 rounded-lg transition cursor-pointer shrink-0"
               >
                 {t('nav.crop', 'Crop')}
-              </button>
+              </a>
             </nav>
 
             {/* Mobile / Tablet All Tools Quick Button */}
@@ -293,47 +301,47 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2">
                   <li>
-                    <button onClick={() => handleToolClick('edit')} className="flex items-center gap-2 text-slate-700 hover:text-sky-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/edit" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('edit'))} className="flex items-center gap-2 text-slate-700 hover:text-sky-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <PenTool className="w-5 h-5 text-sky-500 shrink-0" />
                       <span>{t('tool.edit.name', 'Edit PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('image-text-editor')} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/image-text-editor" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('image-text-editor'))} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <ScanText className="w-5 h-5 text-cyan-500 shrink-0" />
                       <span>{t('tool.image-text-editor.name', 'Edit Text in Image')}</span>
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800 ml-auto">OCR</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('flatten')} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/flatten" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('flatten'))} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <span className="font-serif font-black text-sm text-teal-500 w-4 text-center">A</span>
                       <span>{t('tool.flatten.name', 'Flatten')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('compress')} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/compress" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('compress'))} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Minimize2 className="w-5 h-5 text-teal-500 shrink-0" />
                       <span>{t('tool.compress.name', 'Compress')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('split')} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/split" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('split'))} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Scissors className="w-5 h-5 text-cyan-500 shrink-0" />
                       <span>{t('tool.split.name', 'Extract Pages')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('merge')} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/merge" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('merge'))} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Layers className="w-5 h-5 text-cyan-500 shrink-0" />
                       <span>{t('tool.merge.name', 'Merge')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('crop')} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/crop" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('crop'))} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Crop className="w-5 h-5 text-pink-500 shrink-0" />
                       <span>{t('tool.crop.name', 'Crop')}</span>
-                    </button>
+                    </a>
                   </li>
                 </ul>
               </div>
@@ -345,16 +353,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2 mb-6">
                   <li>
-                    <button onClick={() => handleToolClick('merge')} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/merge" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('merge'))} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Layers className="w-5 h-5 text-cyan-500 shrink-0" />
                       <span>{t('tool.merge.name', 'Merge PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('delete-pages')} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/delete-pages" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('delete-pages'))} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Layers className="w-5 h-5 text-cyan-500 shrink-0" />
                       <span>{t('tool.delete-pages.name', 'Organize Pages')}</span>
-                    </button>
+                    </a>
                   </li>
                 </ul>
 
@@ -363,10 +371,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2">
                   <li>
-                    <button onClick={() => handleToolClick('split')} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/split" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('split'))} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Scissors className="w-5 h-5 text-cyan-500 shrink-0" />
                       <span>{t('tool.split.name', 'Split PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                 </ul>
               </div>
@@ -378,22 +386,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2 mb-6">
                   <li>
-                    <button onClick={() => handleToolClick('edit')} className="flex items-center gap-2 text-slate-700 hover:text-sky-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/edit" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('edit'))} className="flex items-center gap-2 text-slate-700 hover:text-sky-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <PenTool className="w-5 h-5 text-sky-500 shrink-0" />
                       <span>{t('tool.edit.name', 'PDF Editor')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('fill-sign')} className="flex items-center gap-2 text-slate-700 hover:text-sky-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/fill-sign" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('fill-sign'))} className="flex items-center gap-2 text-slate-700 hover:text-sky-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <FileSignature className="w-5 h-5 text-sky-500 shrink-0" />
                       <span>{t('tool.fill-sign.name', 'Fill & Sign')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('delete-pages')} className="flex items-center gap-2 text-slate-700 hover:text-sky-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/delete-pages" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('delete-pages'))} className="flex items-center gap-2 text-slate-700 hover:text-sky-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Trash2 className="w-5 h-5 text-sky-500 shrink-0" />
                       <span>{t('tool.delete-pages.name', 'Delete Pages')}</span>
-                    </button>
+                    </a>
                   </li>
                 </ul>
 
@@ -402,10 +410,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2 mb-6">
                   <li>
-                    <button onClick={() => handleToolClick('compress')} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/compress" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('compress'))} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Minimize2 className="w-5 h-5 text-teal-500 shrink-0" />
                       <span>{t('tool.compress.name', 'Compress PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                 </ul>
 
@@ -414,28 +422,28 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2">
                   <li>
-                    <button onClick={() => handleToolClick('protect')} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/protect" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('protect'))} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Lock className="w-5 h-5 text-teal-500 shrink-0" />
                       <span>{t('tool.protect.name', 'Protect PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('unlock')} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/unlock" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('unlock'))} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Unlock className="w-5 h-5 text-teal-500 shrink-0" />
                       <span>{t('tool.unlock.name', 'Unlock PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('watermark')} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/watermark" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('watermark'))} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Stamp className="w-5 h-5 text-teal-500 shrink-0" />
                       <span>{t('tool.watermark.name', 'Watermark PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('flatten')} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/flatten" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('flatten'))} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <span className="font-serif font-black text-sm text-teal-500 w-4 text-center">A</span>
                       <span>{t('tool.flatten.name', 'Flatten PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                 </ul>
               </div>
@@ -447,16 +455,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2 mb-6">
                   <li>
-                    <button onClick={() => handleToolClick('pdf-to-text')} className="flex items-center gap-2 text-slate-700 hover:text-orange-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/pdf-to-text" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('pdf-to-text'))} className="flex items-center gap-2 text-slate-700 hover:text-orange-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Table className="w-5 h-5 text-orange-500 shrink-0" />
                       <span>{t('tool.pdf-to-text.name', 'PDF to Text / Word')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('pdf-to-images')} className="flex items-center gap-2 text-slate-700 hover:text-orange-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/pdf-to-images" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('pdf-to-images'))} className="flex items-center gap-2 text-slate-700 hover:text-orange-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <ImageIcon className="w-5 h-5 text-orange-500 shrink-0" />
                       <span>{t('tool.pdf-to-images.name', 'PDF to JPG / PNG')}</span>
-                    </button>
+                    </a>
                   </li>
                 </ul>
 
@@ -465,10 +473,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2">
                   <li>
-                    <button onClick={() => handleToolClick('images-to-pdf')} className="flex items-center gap-2 text-slate-700 hover:text-purple-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/images-to-pdf" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('images-to-pdf'))} className="flex items-center gap-2 text-slate-700 hover:text-purple-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <ImageIcon className="w-5 h-5 text-purple-500 shrink-0" />
                       <span>{t('tool.images-to-pdf.name', 'JPG to PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                 </ul>
               </div>
@@ -480,67 +488,67 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2">
                   <li>
-                    <button onClick={() => handleToolClick('bates-numbering')} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/bates-numbering" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('bates-numbering'))} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Binary className="w-5 h-5 text-pink-500 shrink-0" />
                       <span>{t('tool.bates-numbering.name', 'Bates Numbering')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('crop')} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/crop" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('crop'))} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Crop className="w-5 h-5 text-pink-500 shrink-0" />
                       <span>{t('tool.crop.name', 'Crop PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('metadata')} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/metadata" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('metadata'))} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <FileText className="w-5 h-5 text-pink-500 shrink-0" />
                       <span>{t('tool.metadata.name', 'Edit PDF Metadata')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('invert-pdf')} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/invert-pdf" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('invert-pdf'))} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Contrast className="w-5 h-5 text-cyan-500 shrink-0" />
                       <span>{t('tool.invert-pdf.name', 'Invert & Clean Dark PDF')}</span>
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800 ml-auto">New</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('grayscale')} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/grayscale" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('grayscale'))} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Contrast className="w-5 h-5 text-pink-500 shrink-0" />
                       <span>{t('tool.grayscale.name', 'Grayscale PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('header-footer')} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/header-footer" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('header-footer'))} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <AlignVerticalDistributeCenter className="w-5 h-5 text-pink-500 shrink-0" />
                       <span>{t('tool.header-footer.name', 'Header & Footer')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('page-numbers')} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/page-numbers" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('page-numbers'))} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Hash className="w-5 h-5 text-pink-500 shrink-0" />
                       <span>{t('tool.page-numbers.name', 'Page Numbers')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('resize')} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/resize" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('resize'))} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Maximize className="w-5 h-5 text-pink-500 shrink-0" />
                       <span>{t('tool.resize.name', 'Resize Page Dimensions')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('rotate')} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/rotate" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('rotate'))} className="flex items-center gap-2 text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <RotateCw className="w-5 h-5 text-pink-500 shrink-0" />
                       <span>{t('tool.rotate.name', 'Rotate PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('whiteout')} className="flex items-center justify-between text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/whiteout" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('whiteout'))} className="flex items-center justify-between text-slate-700 hover:text-pink-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <div className="flex items-center gap-2">
                         <Eraser className="w-5 h-5 text-pink-500 shrink-0" />
                         <span>{t('tool.whiteout.name', 'Whiteout & Redact')}</span>
                       </div>
-                    </button>
+                    </a>
                   </li>
                 </ul>
               </div>
@@ -552,22 +560,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </h4>
                 <ul className="space-y-2 mb-6">
                   <li>
-                    <button onClick={() => handleToolClick('rotate')} className="flex items-center gap-2 text-slate-700 hover:text-red-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/rotate" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('rotate'))} className="flex items-center gap-2 text-slate-700 hover:text-red-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <RotateCw className="w-5 h-5 text-red-500 shrink-0" />
                       <span>{t('tool.rotate.name', 'Rotate / Deskew')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('ocr')} className="flex items-center gap-2 text-slate-700 hover:text-red-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/ocr" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('ocr'))} className="flex items-center gap-2 text-slate-700 hover:text-red-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <ScanText className="w-5 h-5 text-red-500 shrink-0" />
                       <span>{t('tool.ocr.name', 'OCR Searchable PDF')}</span>
-                    </button>
+                    </a>
                   </li>
                   <li>
-                    <button onClick={() => handleToolClick('image-text-editor')} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                    <a href="/image-text-editor" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('image-text-editor'))} className="flex items-center gap-2 text-slate-700 hover:text-cyan-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <ScanText className="w-5 h-5 text-cyan-500 shrink-0" />
                       <span>{t('tool.image-text-editor.name', 'Edit Text in Image')}</span>
-                    </button>
+                    </a>
                   </li>
                 </ul>
               </div>
