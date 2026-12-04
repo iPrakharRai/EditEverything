@@ -60,6 +60,7 @@
     { "source": "/metadata", "destination": "/metadata/index.html" },
     { "source": "/whiteout", "destination": "/whiteout/index.html" },
     { "source": "/fill-sign", "destination": "/fill-sign/index.html" },
+    { "source": "/exam-photo-resizer", "destination": "/exam-photo-resizer/index.html" },
     {
       "source": "/(.*)",
       "destination": "/index.html"
