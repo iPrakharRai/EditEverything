@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   ArrowLeft, 
   Image as ImageIcon, 
@@ -14,7 +14,9 @@ import {
   FileCheck,
   RefreshCw,
   Archive,
-  Grid
+  Grid,
+  AlertCircle,
+  Languages
 } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist';
 import { 
@@ -33,14 +35,31 @@ interface ConvertToolsProps {
   onBack: () => void;
 }
 
+const OCR_LANGUAGES = [
+  { code: 'eng', label: 'English' },
+  { code: 'spa', label: 'Spanish' },
+  { code: 'fra', label: 'French' },
+  { code: 'deu', label: 'German' },
+  { code: 'ita', label: 'Italian' },
+  { code: 'por', label: 'Portuguese' },
+  { code: 'hin', label: 'Hindi' },
+  { code: 'ara', label: 'Arabic' },
+  { code: 'chi_sim', label: 'Chinese (Simplified)' },
+  { code: 'jpn', label: 'Japanese' },
+];
+
 export const ConvertTools: React.FC<ConvertToolsProps> = ({ toolId, onBack }) => {
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
   const [uploadedImages, setUploadedImages] = useState<string[]>([]);
   const [extractedText, setExtractedText] = useState<string>('');
   const [searchablePdfBytes, setSearchablePdfBytes] = useState<Uint8Array | null>(null);
   const [ocrProgress, setOcrProgress] = useState<{ current: number; total: number; status: string } | null>(null);
+  const [ocrLang, setOcrLang] = useState<string>('eng');
+  const [ocrStats, setOcrStats] = useState<{ pages: number; words: number; sizeKb: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const runIdRef = useRef(0);
 
   // For PDF to Images
   const [imageFormat, setImageFormat] = useState<'jpg' | 'png'>('jpg');
@@ -130,46 +149,69 @@ export const ConvertTools: React.FC<ConvertToolsProps> = ({ toolId, onBack }) =>
   };
 
   // For OCR Searchable PDF
-  const handleStartOcr = async (fileData: { name: string; bytes: Uint8Array }) => {
+  const handleStartOcr = async (fileData: { name: string; bytes: Uint8Array }, langOverride?: string) => {
+    const activeRunId = ++runIdRef.current;
+    const chosenLang = langOverride || ocrLang;
     setIsProcessing(true);
+    setErrorMsg(null);
+    setOcrStats(null);
     setSearchablePdfBytes(null);
     setExtractedText('');
     setOcrProgress({ current: 0, total: 1, status: 'Initializing OCR Engine...' });
 
     try {
       const result = await createSearchablePdf(fileData.bytes, {
+        language: chosenLang,
         onProgress: (current, total, status) => {
+          if (runIdRef.current !== activeRunId) return;
           setOcrProgress({ current, total, status });
         },
       });
+      if (runIdRef.current !== activeRunId) return;
       setSearchablePdfBytes(result.pdfBytes);
       setExtractedText(result.recognizedText);
-    } catch (err) {
+      setOcrStats({
+        pages: result.pageCount,
+        words: result.wordCount,
+        sizeKb: (result.pdfBytes.byteLength / 1024).toFixed(1),
+      });
+    } catch (err: any) {
+      if (runIdRef.current !== activeRunId) return;
       console.error('OCR processing error:', err);
-      alert('Error performing OCR on document. Please verify the document is not password protected.');
+      const reason = err?.message ? ` (${err.message})` : '';
+      setErrorMsg(`Could not run OCR on "${fileData.name}". Please ensure it is a valid image or an unlocked PDF document.${reason}`);
     } finally {
-      setIsProcessing(false);
-      setOcrProgress(null);
+      if (runIdRef.current === activeRunId) {
+        setIsProcessing(false);
+        setOcrProgress(null);
+      }
     }
   };
 
   // For PDF to Text Extraction
   const handleStartExtractText = async (fileData: { name: string; bytes: Uint8Array }) => {
+    const activeRunId = ++runIdRef.current;
     setIsProcessing(true);
+    setErrorMsg(null);
     setExtractedText('');
     setOcrProgress({ current: 0, total: 1, status: 'Extracting document text...' });
 
     try {
       const text = await extractTextFromPdf(fileData.bytes, (current, total, status) => {
+        if (runIdRef.current !== activeRunId) return;
         setOcrProgress({ current, total, status });
       });
+      if (runIdRef.current !== activeRunId) return;
       setExtractedText(text);
-    } catch (err) {
+    } catch (err: any) {
+      if (runIdRef.current !== activeRunId) return;
       console.error('Text extraction error:', err);
-      alert('Error extracting text from document.');
+      setErrorMsg(`Error extracting text from "${fileData.name}". Please verify the file is valid and not password-protected.`);
     } finally {
-      setIsProcessing(false);
-      setOcrProgress(null);
+      if (runIdRef.current === activeRunId) {
+        setIsProcessing(false);
+        setOcrProgress(null);
+      }
     }
   };
 
@@ -197,7 +239,7 @@ export const ConvertTools: React.FC<ConvertToolsProps> = ({ toolId, onBack }) =>
     },
     'ocr': {
       title: 'OCR Searchable PDF',
-      subtitle: 'Optical character recognition to make scanned documents selectable & searchable.',
+      subtitle: 'Turn scanned PDFs or photos (JPG, PNG, WebP) into crisp searchable & selectable PDFs locally.',
       icon: ScanText,
     },
   };
@@ -283,24 +325,61 @@ export const ConvertTools: React.FC<ConvertToolsProps> = ({ toolId, onBack }) =>
         />
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
-          <div className="flex justify-between items-center pb-4 border-b border-slate-100">
+          <div className="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-slate-100">
             <div>
               <h4 className="font-bold text-slate-800 text-sm">{file.name}</h4>
               <p className="text-xs text-slate-400">{(file.bytes.byteLength / 1024).toFixed(1)} KB</p>
             </div>
-            <button 
-              onClick={() => { 
-                setFile(null); 
-                setExtractedText(''); 
-                setSearchablePdfBytes(null);
-                setOcrProgress(null);
-                setConvertedPages(null);
-                setImagesZipBlob(null);
-              }} 
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
-            >
-              Change file
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {toolId === 'ocr' && (
+                <div className="flex items-center gap-1.5">
+                  <Languages className="w-3.5 h-3.5 text-slate-400" />
+                  <select
+                    aria-label="OCR Language"
+                    value={ocrLang}
+                    disabled={isProcessing}
+                    onChange={(e) => {
+                      const nextLang = e.target.value;
+                      setOcrLang(nextLang);
+                      handleStartOcr(file, nextLang);
+                    }}
+                    className="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-cyan-500 outline-none cursor-pointer disabled:opacity-50"
+                  >
+                    {OCR_LANGUAGES.map((l) => (
+                      <option key={l.code} value={l.code}>{l.label}</option>
+                    ))}
+                  </select>
+                  {!isProcessing && (
+                    <button
+                      type="button"
+                      onClick={() => handleStartOcr(file, ocrLang)}
+                      title="Re-run OCR recognition"
+                      className="px-2.5 py-1.5 text-xs font-semibold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 rounded-lg flex items-center gap-1 transition cursor-pointer"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      <span>Re-run</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              <button 
+                onClick={() => { 
+                  runIdRef.current++;
+                  setIsProcessing(false);
+                  setFile(null); 
+                  setExtractedText(''); 
+                  setSearchablePdfBytes(null);
+                  setOcrStats(null);
+                  setOcrProgress(null);
+                  setErrorMsg(null);
+                  setConvertedPages(null);
+                  setImagesZipBlob(null);
+                }} 
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 cursor-pointer"
+              >
+                Change file
+              </button>
+            </div>
           </div>
 
           {toolId === 'pdf-to-images' ? (
@@ -487,6 +566,23 @@ export const ConvertTools: React.FC<ConvertToolsProps> = ({ toolId, onBack }) =>
             </div>
           ) : (
             <div className="space-y-6">
+              {/* Error Banner */}
+              {errorMsg && (
+                <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5 text-rose-800">
+                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <p className="text-xs leading-relaxed font-medium">{errorMsg}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => (toolId === 'ocr' ? handleStartOcr(file) : handleStartExtractText(file))}
+                    className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-lg shadow-xs shrink-0 cursor-pointer"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+
               {/* Progress Indicator */}
               {isProcessing && ocrProgress && (
                 <div className="p-5 bg-cyan-50 border border-cyan-100 rounded-xl space-y-3">
@@ -496,7 +592,7 @@ export const ConvertTools: React.FC<ConvertToolsProps> = ({ toolId, onBack }) =>
                       {ocrProgress.status}
                     </span>
                     {ocrProgress.total > 0 && (
-                      <span>{Math.round((ocrProgress.current / ocrProgress.total) * 100)}%</span>
+                      <span>{Math.min(100, Math.round((ocrProgress.current / ocrProgress.total) * 100))}%</span>
                     )}
                   </div>
                   <div className="w-full bg-cyan-200/60 rounded-full h-2.5 overflow-hidden">
@@ -504,7 +600,7 @@ export const ConvertTools: React.FC<ConvertToolsProps> = ({ toolId, onBack }) =>
                       className="bg-cyan-600 h-2.5 rounded-full transition-all duration-300"
                       style={{ 
                         width: ocrProgress.total > 0 
-                          ? `${Math.min(100, (ocrProgress.current / ocrProgress.total) * 100)}%` 
+                          ? `${Math.max(4, Math.min(100, (ocrProgress.current / ocrProgress.total) * 100))}%` 
                           : '10%' 
                       }}
                     />
@@ -520,11 +616,16 @@ export const ConvertTools: React.FC<ConvertToolsProps> = ({ toolId, onBack }) =>
                       <FileCheck className="w-6 h-6" />
                     </div>
                     <div>
-                      <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2">
+                      <h4 className="text-sm font-bold text-slate-800 flex flex-wrap items-center gap-2">
                         Searchable PDF Ready!
                         <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide">
                           Ctrl+F Enabled
                         </span>
+                        {ocrStats && (
+                          <span className="text-[11px] font-medium text-emerald-700">
+                            {ocrStats.pages} {ocrStats.pages === 1 ? 'page' : 'pages'} · {ocrStats.words} words · {ocrStats.sizeKb} KB
+                          </span>
+                        )}
                       </h4>
                       <p className="text-xs text-slate-600 mt-1 max-w-md">
                         Invisible selectable text layer has been embedded directly over your scanned pages. Text can now be searched, highlighted, and copied in any PDF viewer.
