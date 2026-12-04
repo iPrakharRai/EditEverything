@@ -1,11 +1,14 @@
-import { useEffect } from 'react';
-import { TOOL_SEO_MAP, DEFAULT_SEO, BASE_URL } from '../data/seoData';
+import { useEffect, useRef } from 'react';
+import { TOOL_SEO_MAP, DEFAULT_SEO } from '../data/seoData';
+import { trackPageView } from '../utils/analytics';
 
 interface SeoHeadProps {
   activeToolId: string | null;
 }
 
 export function SeoHead({ activeToolId }: SeoHeadProps) {
+  const isInitialMount = useRef(true);
+
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
@@ -52,19 +55,15 @@ export function SeoHead({ activeToolId }: SeoHeadProps) {
     setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', meta.description);
     setMetaTag('meta[name="twitter:url"]', 'name', 'twitter:url', meta.canonical);
 
-    // 7. Track SPA Page View in Google Analytics 4 (if loaded)
-    try {
-      if (typeof window !== 'undefined' && typeof (window as any).gtag === 'function') {
-        const pagePath = activeToolId ? `/${activeToolId}` : '/';
-        (window as any).gtag('event', 'page_view', {
-          page_title: meta.title,
-          page_location: meta.canonical,
-          page_path: pagePath,
-        });
-      }
-    } catch {
-      // Ignore tracking errors if blocked by client extension
+    // 7. Track SPA navigation page views only after initial mount
+    // (index.html gtag('config') already records the initial landing page_view)
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
     }
+
+    const pagePath = activeToolId ? `/${activeToolId}` : '/';
+    trackPageView(meta.title, meta.canonical, pagePath);
   }, [activeToolId]);
 
   return null;

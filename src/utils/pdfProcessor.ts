@@ -5,6 +5,7 @@ if (typeof window !== 'undefined' && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
 import { PDFDocument, rgb, degrees, StandardFonts } from 'pdf-lib';
 import JSZip from 'jszip';
 import { PlacedElement, EditedExistingText } from '../types';
+import { trackFileDownload } from './analytics';
 
 export function hexToRgb(hexOrRgb: string) {
   if (!hexOrRgb) return { r: 0, g: 0, b: 0 };
@@ -1356,6 +1357,7 @@ export async function applyPdfEditorChanges(
 }
 
 export function downloadBlob(data: Uint8Array | Blob, filename: string, mimeType = 'application/pdf') {
+  trackFileDownload(filename, mimeType);
   const blob = data instanceof Blob ? data : new Blob([data as unknown as BlobPart], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

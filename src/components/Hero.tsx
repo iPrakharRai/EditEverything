@@ -15,6 +15,7 @@ import {
   Layers 
 } from 'lucide-react';
 import { generateSamplePdfBytesAsync } from '../utils/samplePdfs';
+import { trackFileUpload } from '../utils/analytics';
 
 interface HeroProps {
   onSelectTool: (toolId: string) => void;
@@ -28,6 +29,7 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      trackFileUpload('upload', file.name, 1);
       const isImg = file.type.startsWith('image/') || /\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name);
       if (isImg) {
         onLoadCustomFile(file, 'image-text-editor');
@@ -42,6 +44,7 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
     const res = await fetch(dataUrl);
     const blob = await res.blob();
     const bytes = new Uint8Array(await blob.arrayBuffer());
+    trackFileUpload('sample', 'Sample_Award_Certificate.png', 1);
     onLoadCustomFile({ name: 'Sample_Award_Certificate.png', bytes }, 'image-text-editor');
   };
 
@@ -53,6 +56,7 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
       report: 'Sample_Q4_Executive_Report.pdf',
       form: 'Sample_Application_Form.pdf',
     };
+    trackFileUpload('sample', names[type], 1);
     onLoadCustomFile({ name: names[type], bytes }, 'edit');
   };
 

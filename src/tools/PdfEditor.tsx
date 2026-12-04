@@ -1799,12 +1799,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           // Download image
           exportCanvas.toBlob((blob) => {
             if (blob) {
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `edited_${file.name.replace(/\.[^/.]+$/, '')}.png`;
-              a.click();
-              URL.revokeObjectURL(url);
+              downloadBlob(blob, `edited_${file.name.replace(/\.[^/.]+$/, '')}.png`, 'image/png');
             }
           }, 'image/png');
         }

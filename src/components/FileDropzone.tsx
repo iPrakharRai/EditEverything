@@ -3,6 +3,7 @@ import { generateSampleImage } from '../utils/sampleImages';
 import React, { useRef, useState } from 'react';
 import { Upload, FileText, Sparkles, Image as ImageIcon, ScanText } from 'lucide-react';
 import { generateSamplePdfBytesAsync } from '../utils/samplePdfs';
+import { trackFileUpload } from '../utils/analytics';
 
 interface FileDropzoneProps {
   onFileLoaded: (file: { name: string; bytes: Uint8Array }) => void;
@@ -39,10 +40,14 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
         const arrayBuf = await file.arrayBuffer();
         loaded.push({ name: file.name, bytes: new Uint8Array(arrayBuf) });
       }
+      if (loaded.length > 0) {
+        trackFileUpload('upload', loaded[0].name, loaded.length);
+      }
       onMultipleFilesLoaded(loaded);
     } else {
       const file = fileList[0];
       const arrayBuf = await file.arrayBuffer();
+      trackFileUpload('upload', file.name, 1);
       onFileLoaded({ name: file.name, bytes: new Uint8Array(arrayBuf) });
     }
   };
@@ -82,6 +87,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
       report: 'Sample_Executive_Report.pdf',
       form: 'Sample_Application_Form.pdf',
     };
+    trackFileUpload('sample', names[type], 1);
     onFileLoaded({ name: names[type], bytes });
   };
 
@@ -95,6 +101,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
       receipt: 'Sample_Store_Receipt.png',
       quote: 'Sample_Quote_Poster.png',
     };
+    trackFileUpload('sample', names[type], 1);
     onFileLoaded({ name: names[type], bytes: arr });
   };
 
