@@ -165,4 +165,10 @@ export const TOOL_SEO_MAP: Record<string, SeoMeta> = {
     canonical: `${BASE_URL}/fill-sign`,
     keywords: 'fill and sign PDF, sign image online, add signature to photo, sign PDF online free, electronic signature PDF, fill PDF forms online',
   },
+  'exam-photo-resizer': {
+    title: 'Passport & Exam Photo / Signature Resizer Under 20KB & 50KB | EditEverything',
+    description: 'Resize passport & exam photos or signatures to exact pixels and KB limits (under 20KB/50KB), whiten paper backgrounds, strip EXIF/GPS data, and export 4x6 sheets locally.',
+    canonical: `${BASE_URL}/exam-photo-resizer`,
+    keywords: 'exam photo resizer, resize signature under 20kb, passport photo maker 35x45mm, compress photo under 50kb, clean white signature background, strip exif metadata',
+  },
 };

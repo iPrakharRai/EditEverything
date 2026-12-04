@@ -32,6 +32,7 @@ import {
   Table, 
   Presentation, 
   Bot, 
+  Camera,
   Check,
   LogOut
 } from 'lucide-react';
@@ -412,7 +413,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                   <li>
                     <a href="/compress" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('compress'))} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
                       <Minimize2 className="w-5 h-5 text-teal-500 shrink-0" />
-                      <span>{t('tool.compress.name', 'Compress PDF')}</span>
+                      <span>{t('tool.compress.name', 'Compress')}</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/exam-photo-resizer" onClick={(e) => handleSpaNavigation(e, () => handleToolClick('exam-photo-resizer'))} className="flex items-center gap-2 text-slate-700 hover:text-teal-600 font-semibold text-[15px] transition cursor-pointer w-full text-left py-1.5">
+                      <Camera className="w-5 h-5 text-teal-500 shrink-0" />
+                      <span>{t('tool.exam-photo-resizer.name', 'Passport & Exam Photo Prep')}</span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-800 ml-auto">New</span>
                     </a>
                   </li>
                 </ul>

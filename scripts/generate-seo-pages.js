@@ -310,6 +310,18 @@ const TOOL_SEO_MAP = {
       'Draw, type, or upload your signature, drag it to the exact spot, and download.'
     ],
   },
+  'exam-photo-resizer': {
+    name: 'Passport & Exam Photo Prep',
+    h1: 'Passport, Exam Photo & Signature Resizer Under 20KB / 50KB',
+    title: 'Passport & Exam Photo / Signature Resizer Under 20KB & 50KB | EditEverything',
+    description: 'Resize passport & exam photos or signatures to exact dimensions and KB limits (under 20KB/50KB), whiten signature paper shadows, strip EXIF metadata, and print 4x6 sheets locally.',
+    canonical: `${BASE_URL}/exam-photo-resizer`,
+    howTo: [
+      'Choose a preset (Exam Photo 20-50 KB, Passport 35x45mm, Signature 10-20 KB, or Transparent PNG).',
+      'Upload your portrait photo or handwritten signature, adjust framing or paper whiteness threshold.',
+      'Download your exact-KB, EXIF-free JPG/PNG or a printable 4x6 photo sheet.'
+    ],
+  },
 };
 
 function buildToolJsonLd(toolId, meta) {

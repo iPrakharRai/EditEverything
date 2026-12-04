@@ -203,6 +203,15 @@ export const TOOLS: ToolDef[] = [
     color: '#16a085',
   },
   {
+    id: 'exam-photo-resizer',
+    name: 'Passport & Exam Photo Prep',
+    description: 'Resize photos & signatures to exact dimensions & KB (20 KB / 50 KB), whiten paper backgrounds, strip EXIF, and make 4×6 print sheets.',
+    category: ['popular', 'convert', 'organize', 'all'],
+    icon: 'Camera',
+    badge: 'New',
+    color: '#0d9488',
+  },
+  {
     id: 'whiteout',
     name: 'Whiteout & Redact',
     description: 'Permanently blackout or whiteout sensitive information before sharing.',

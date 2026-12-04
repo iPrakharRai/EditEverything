@@ -37,6 +37,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
     { name: 'Edit PDF Metadata', toolId: 'metadata' },
     { name: 'Extract Images from PDF', toolId: 'pdf-to-images' },
     { name: 'Extract PDF Pages', toolId: 'split' },
+    { name: 'Exam & Passport Photo Prep', toolId: 'exam-photo-resizer' },
     { name: 'Fill & Sign PDF', toolId: 'fill-sign' },
     { name: 'Flatten PDF', toolId: 'flatten' },
     { name: 'Flip PDF', toolId: 'rotate' },

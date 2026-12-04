@@ -22,6 +22,7 @@ const ConvertTools = lazy(() => import('./tools/ConvertTools').then(m => ({ defa
 const OrganizeAndSecurity = lazy(() => import('./tools/OrganizeAndSecurity').then(m => ({ default: m.OrganizeAndSecurity })));
 const ImageTextEditor = lazy(() => import('./tools/ImageTextEditor').then(m => ({ default: m.ImageTextEditor })));
 const InvertPdf = lazy(() => import('./tools/InvertPdf').then(m => ({ default: m.InvertPdf })));
+const ExamPhotoResizer = lazy(() => import('./tools/ExamPhotoResizer').then(m => ({ default: m.ExamPhotoResizer })));
 
 const ToolLoadingFallback = () => (
   <div className="flex flex-col items-center justify-center min-h-[50vh] py-16" aria-live="polite">
@@ -35,7 +36,7 @@ const VALID_TOOLS = [
   'delete-pages', 'crop', 'rotate', 'watermark', 'page-numbers', 'header-footer',
   'bates-numbering', 'resize', 'metadata', 'flatten', 'grayscale', 'whiteout',
   'fill-sign', 'protect', 'unlock', 'pdf-to-images', 'images-to-pdf',
-  'pdf-to-text', 'ocr'
+  'pdf-to-text', 'ocr', 'exam-photo-resizer'
 ];
 
 function getToolFromLocation(): string | null {
@@ -249,6 +250,10 @@ export function App() {
               toolId={activeToolId as any}
               onBack={handleGoHome}
             />
+          )}
+
+          {activeToolId === 'exam-photo-resizer' && (
+            <ExamPhotoResizer onBack={handleGoHome} />
           )}
         </Suspense>
       </main>

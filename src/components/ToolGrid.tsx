@@ -25,6 +25,7 @@ import {
   ScanText, 
   FileCode, 
   Eraser, 
+  Camera,
   Search,
   ArrowRight
 } from 'lucide-react';
@@ -59,6 +60,7 @@ const ICON_MAP: Record<string, React.FC<{ className?: string; style?: React.CSSP
   ScanText,
   FileCode,
   Eraser,
+  Camera,
 };
 
 export const ToolGrid: React.FC<ToolGridProps> = ({ onSelectTool }) => {
