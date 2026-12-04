@@ -20,6 +20,7 @@ import {
   Move,
 } from 'lucide-react';
 import { applyPdfEditorChanges, downloadBlob } from '../utils/pdfProcessor';
+import { isImageFile } from '../utils/imageCompressor';
 import { PlacedElement } from '../types';
 import { FileDropzone } from '../components/FileDropzone';
 
@@ -100,6 +101,7 @@ function trimCanvasToPng(source: HTMLCanvasElement): { dataUrl: string; width: n
 
 export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
   const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
+  const [isImageDoc, setIsImageDoc] = useState(false);
   const [pdfDoc, setPdfDoc] = useState<any>(null);
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
@@ -107,6 +109,7 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
   const [zoom, setZoom] = useState(100);
   const [containerWidthPx, setContainerWidthPx] = useState(595);
   const [isRenderingPage, setIsRenderingPage] = useState(false);
+  const sourceImageRef = useRef<HTMLImageElement | null>(null);
 
   const [elements, setElements] = useState<PlacedElement[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -144,10 +147,12 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
     origH: number;
   } | null>(null);
 
-  // Load uploaded PDF into PDF.js
+  // Load uploaded PDF or Image into canvas
   useEffect(() => {
     if (!file) {
+      setIsImageDoc(false);
       setPdfDoc(null);
+      sourceImageRef.current = null;
       setTotalPages(1);
       setCurrentPage(1);
       setElements([]);
@@ -157,6 +162,50 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
     }
 
     let isMounted = true;
+
+    if (isImageFile(file)) {
+      setIsImageDoc(true);
+      setPdfDoc(null);
+      setTotalPages(1);
+      setCurrentPage(1);
+      setIsRenderingPage(true);
+
+      const blob = new Blob([file.bytes as unknown as BlobPart]);
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        if (!isMounted) return;
+        sourceImageRef.current = img;
+        const natW = img.naturalWidth || img.width;
+        const natH = img.naturalHeight || img.height;
+        const virtualW = 612;
+        const virtualH = Math.max(120, Math.round((virtualW * natH) / Math.max(1, natW)));
+        setPageDims({ width: virtualW, height: virtualH });
+
+        const canvas = bgCanvasRef.current;
+        if (canvas) {
+          canvas.width = natW;
+          canvas.height = natH;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, natW, natH);
+        }
+        setIsRenderingPage(false);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (isMounted) setIsRenderingPage(false);
+        alert('Could not decode uploaded image file.');
+      };
+      img.src = url;
+
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    setIsImageDoc(false);
+    sourceImageRef.current = null;
     const loadDoc = async () => {
       try {
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(file.bytes.slice(0)) });
@@ -236,7 +285,7 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
     const ro = new ResizeObserver(updateSize);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [pdfDoc, zoom, currentPage]);
+  }, [pdfDoc, isImageDoc, file, zoom, currentPage]);
 
   const domScale = containerWidthPx / (pageDims.width || 595);
 
@@ -528,12 +577,58 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
     setSelectedId(null);
     setEditingTextId(null);
     try {
-      const signed = await applyPdfEditorChanges(file.bytes, elements);
-      downloadBlob(signed, `signed_${file.name}`);
-      setSavedNotice(true);
+      const cleanBase = file.name.replace(/\.[^/.]+$/, '');
+
+      if (isImageDoc && sourceImageRef.current) {
+        const srcImg = sourceImageRef.current;
+        const natW = srcImg.naturalWidth || srcImg.width;
+        const natH = srcImg.naturalHeight || srcImg.height;
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = natW;
+        exportCanvas.height = natH;
+        const eCtx = exportCanvas.getContext('2d');
+        if (!eCtx) throw new Error('Canvas 2D context unavailable');
+
+        eCtx.drawImage(srcImg, 0, 0, natW, natH);
+        const exportScale = natW / (pageDims.width || 612);
+
+        for (const el of elements) {
+          if (el.pageNumber !== 1) continue;
+          const xPx = (el.x / 100) * natW;
+          const yPx = (el.y / 100) * natH;
+
+          if (el.type === 'signature' && el.dataUrl) {
+            const sigImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+              const im = new Image();
+              im.onload = () => resolve(im);
+              im.onerror = reject;
+              im.src = el.dataUrl!;
+            });
+            const wPx = ((el.width || 22) / 100) * natW;
+            const hPx = ((el.height || 8) / 100) * natH;
+            eCtx.drawImage(sigImg, xPx, yPx, wPx, hPx);
+          } else if (el.type === 'text' && el.text) {
+            const fontSizePx = (el.fontSize || 14) * exportScale;
+            eCtx.fillStyle = el.color || '#0f172a';
+            eCtx.font = `${el.isBold ? 'bold ' : ''}${fontSizePx}px Helvetica, Arial, sans-serif`;
+            eCtx.textBaseline = 'top';
+            eCtx.fillText(el.text, xPx, yPx);
+          }
+        }
+
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          exportCanvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Image export failed'))), 'image/png');
+        });
+        downloadBlob(blob, `signed_${cleanBase}.png`, 'image/png');
+        setSavedNotice(true);
+      } else {
+        const signed = await applyPdfEditorChanges(file.bytes, elements);
+        downloadBlob(signed, `signed_${cleanBase}.pdf`);
+        setSavedNotice(true);
+      }
     } catch (err) {
       console.error(err);
-      alert('Error saving signed document. Please try again.');
+      alert('Error saving signed file. Please try again.');
     } finally {
       setIsProcessing(false);
     }
@@ -556,18 +651,18 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
         <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <FileSignature className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Fill &amp; Sign PDF</h2>
+        <h2 className="text-3xl font-extrabold text-slate-800">Fill &amp; Sign PDF &amp; Images</h2>
         <p className="text-sm text-slate-500 mt-1 max-w-lg mx-auto">
-          Draw, type, or upload your signature, pick any date, fill out text, and drag items to the exact spot on your PDF.
+          Draw, type, or upload your signature, pick any date, fill out text, and drag items onto any PDF or image.
         </p>
       </div>
 
       {!file ? (
         <FileDropzone
           onFileLoaded={(f) => setFile(f)}
-          accept="application/pdf,.pdf"
-          title="Upload PDF Document to Fill & Sign"
-          subtitle="Files stay 100% private in your browser. Drag signatures, dates, and text accurately onto any page."
+          accept="application/pdf,image/*,.pdf,.png,.jpg,.jpeg,.webp,.bmp"
+          title="Upload PDF or Image to Fill & Sign"
+          subtitle="Supports PDF, JPG, PNG, WebP, and BMP. Files stay 100% private in your browser."
         />
       ) : (
         <div className="space-y-4">
@@ -727,7 +822,7 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
                 className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow transition active:scale-95 flex items-center gap-2 cursor-pointer"
               >
                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                <span>{isProcessing ? 'Signing...' : 'Download Signed PDF'}</span>
+                <span>{isProcessing ? 'Signing...' : isImageDoc ? 'Download Signed Image' : 'Download Signed PDF'}</span>
               </button>
             </div>
           </div>
@@ -814,7 +909,7 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
             <div className="flex items-center justify-between px-4 py-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold">
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                Signed PDF downloaded! Every signature, date, and mark was saved at its exact position.
+                Signed {isImageDoc ? 'image' : 'PDF'} downloaded! Every signature, date, and mark was saved at its exact position.
               </span>
               <button
                 type="button"
@@ -824,7 +919,7 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
                 }}
                 className="underline hover:text-emerald-950 cursor-pointer"
               >
-                Sign another PDF
+                Sign another file
               </button>
             </div>
           )}
@@ -1066,7 +1161,7 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
               onClick={() => setFile(null)}
               className="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
             >
-              Change PDF
+              Change file
             </button>
           </div>
         </div>

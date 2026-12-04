@@ -160,9 +160,9 @@ export const TOOL_SEO_MAP: Record<string, SeoMeta> = {
     keywords: 'whiteout PDF, redact PDF, blackout PDF text, erase text in PDF, hide confidential info in PDF',
   },
   'fill-sign': {
-    title: 'Fill & Sign PDF Online Free - Electronic Signature | EditEverything',
-    description: 'Fill out PDF forms and add legally compliant electronic signatures. Type, draw, or upload your signature directly in your browser.',
+    title: 'Fill & Sign PDF & Images Online Free - Electronic Signature | EditEverything',
+    description: 'Fill out PDF forms or sign JPG/PNG images electronically. Type, draw, or upload your signature, pick dates, and place cleanly in your browser.',
     canonical: `${BASE_URL}/fill-sign`,
-    keywords: 'fill and sign PDF, sign PDF online free, electronic signature PDF, sign document free, fill PDF forms online',
+    keywords: 'fill and sign PDF, sign image online, add signature to photo, sign PDF online free, electronic signature PDF, fill PDF forms online',
   },
 };

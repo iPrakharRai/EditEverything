@@ -299,15 +299,15 @@ const TOOL_SEO_MAP = {
     ],
   },
   'fill-sign': {
-    name: 'Fill & Sign PDF',
-    h1: 'Fill & Sign PDF Online Free - Legally Compliant Electronic Signature',
-    title: 'Fill & Sign PDF Online Free - Electronic Signature | EditEverything',
-    description: 'Fill out PDF forms and add legally compliant electronic signatures. Type, draw, or upload your signature directly in your browser.',
+    name: 'Fill & Sign PDF & Images',
+    h1: 'Fill & Sign PDF & Images Online Free - Electronic Signature',
+    title: 'Fill & Sign PDF & Images Online Free - Electronic Signature | EditEverything',
+    description: 'Fill out PDF forms or sign JPG/PNG images electronically. Type, draw, or upload your signature, pick dates, and place cleanly in your browser.',
     canonical: `${BASE_URL}/fill-sign`,
     howTo: [
-      'Upload your PDF form, agreement, contract, or lease.',
-      'Fill out text fields and add checkmarks or dates.',
-      'Draw or type your signature, position it on the signature line, and download.'
+      'Upload your PDF form, contract, or JPG/PNG image document.',
+      'Fill out text fields, pick custom dates, and add checkmarks anywhere on the page.',
+      'Draw, type, or upload your signature, drag it to the exact spot, and download.'
     ],
   },
 };

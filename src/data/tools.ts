@@ -23,8 +23,8 @@ export const TOOLS: ToolDef[] = [
   {
     id: 'fill-sign',
     name: 'Fill & Sign',
-    description: 'Sign documents electronically with typed, drawn, or uploaded signature.',
-    category: ['popular', 'edit-sign', 'all'],
+    description: 'Sign PDFs and images electronically with typed, drawn, or uploaded signature and dates.',
+    category: ['popular', 'edit-sign', 'convert', 'all'],
     icon: 'FileSignature',
     badge: 'Free',
     color: '#3498db',
