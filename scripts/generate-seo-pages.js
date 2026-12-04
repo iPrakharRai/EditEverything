@@ -71,15 +71,15 @@ const TOOL_SEO_MAP = {
     ],
   },
   'compress': {
-    name: 'Compress PDF',
-    h1: 'Compress PDF Online Free - Reduce PDF File Size',
-    title: 'Compress PDF Online - Reduce PDF File Size Free | EditEverything',
-    description: 'Reduce PDF file size up to 80% without losing quality. Optimize documents for email and web sharing with fast client-side compression.',
+    name: 'Compress PDF & Images',
+    h1: 'Compress PDF & Images Online Free - Under 50 KB',
+    title: 'Compress PDF & Images Online - Under 50 KB Free | EditEverything',
+    description: 'Reduce PDF file size or compress JPG, PNG, and WebP images under 50 KB with High Compression. 100% private in your browser.',
     canonical: `${BASE_URL}/compress`,
     howTo: [
-      'Upload the PDF document you want to optimize and shrink.',
-      'Select your preferred compression level (Maximum, Recommended, or Light).',
-      'Download your optimized PDF file with reduced size and crisp readability.'
+      'Upload the PDF document or JPG/PNG/WebP image you want to optimize and shrink.',
+      'Select High Compression (guaranteed under 50 KB for images), Recommended, or Light.',
+      'Download your optimized PDF or compressed image immediately with crisp readability.'
     ],
   },
   'delete-pages': {

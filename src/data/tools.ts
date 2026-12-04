@@ -48,9 +48,9 @@ export const TOOLS: ToolDef[] = [
   },
   {
     id: 'compress',
-    name: 'Compress PDF',
-    description: 'Reduce file size while optimizing quality for email and web sharing.',
-    category: ['popular', 'organize', 'all'],
+    name: 'Compress PDF & Images',
+    description: 'Reduce PDF size or compress JPG, PNG, and WebP images (under 50 KB in High Compression).',
+    category: ['popular', 'organize', 'convert', 'all'],
     icon: 'Minimize2',
     badge: 'Save 80%',
     color: '#1abc9c',

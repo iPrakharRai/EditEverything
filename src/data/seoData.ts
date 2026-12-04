@@ -46,10 +46,10 @@ export const TOOL_SEO_MAP: Record<string, SeoMeta> = {
     keywords: 'split PDF, extract PDF pages, separate PDF pages, split PDF into multiple files, free PDF splitter',
   },
   'compress': {
-    title: 'Compress PDF Online - Reduce PDF File Size Free | EditEverything',
-    description: 'Reduce PDF file size up to 80% without losing quality. Optimize documents for email and web sharing with fast client-side compression.',
+    title: 'Compress PDF & Images Online - Under 50 KB Free | EditEverything',
+    description: 'Reduce PDF file size or compress JPG, PNG, and WebP images under 50 KB with High Compression. 100% private in your browser.',
     canonical: `${BASE_URL}/compress`,
-    keywords: 'compress PDF, reduce PDF size, shrink PDF, free PDF compressor, optimize PDF for email',
+    keywords: 'compress PDF, compress image under 50kb, reduce image size in kb, shrink JPG PNG, free PDF compressor, optimize PDF for email',
   },
   'delete-pages': {
     title: 'Delete PDF Pages Online Free - Remove Pages from PDF | EditEverything',

@@ -6,18 +6,12 @@ import {
   Type, 
   FileSignature, 
   Image as ImageIcon, 
-  CheckSquare, 
   Link2, 
   Square, 
-  Shapes, 
   Search, 
-  Highlighter, 
-  Check, 
   ArrowRight,
-  Monitor,
-  PenTool,
-  UploadCloud,
-  FileCheck2
+  Minimize2,
+  Contrast
 } from 'lucide-react';
 
 interface HowToGuideProps {
@@ -43,86 +37,188 @@ export const HowToGuide: React.FC<HowToGuideProps> = ({ onSelectTool }) => {
         {/* Feature Highlights Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
           
-          <div className="p-6 rounded-2xl border-2 border-cyan-400 bg-cyan-50/40 backdrop-blur-xs hover:bg-cyan-50/80 transition group shadow-sm">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#00e5ff] to-[#0891b2] text-white flex items-center justify-center mb-4 group-hover:scale-110 transition shadow-md shadow-cyan-500/25">
-              <ScanText className="w-6 h-6" />
+          <a
+            href="/image-text-editor"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('image-text-editor'))}
+            className="flex flex-col justify-between p-6 rounded-2xl border-2 border-cyan-400 bg-cyan-50/40 backdrop-blur-xs hover:bg-cyan-50/80 hover:shadow-lg transition group shadow-sm cursor-pointer no-underline"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#00e5ff] to-[#0891b2] text-white flex items-center justify-center mb-4 group-hover:scale-110 transition shadow-md shadow-cyan-500/25">
+                <ScanText className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-2 mb-2">
+                <h3 className="text-lg font-bold text-slate-800">{t('guide.ocrCardTitle', 'Edit Text in Images (OCR)')}</h3>
+                <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-cyan-200 text-cyan-900">NEW</span>
+              </div>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                {t('guide.ocrCardDesc', 'Upload any JPG or PNG. Our AI OCR detects words with exact coordinates, matches font styles and alignment, and lets you edit in-place and download.')}
+              </p>
             </div>
-            <div className="flex items-center gap-2 mb-2">
-              <h3 className="text-lg font-bold text-slate-800">{t('guide.ocrCardTitle', 'Edit Text in Images (OCR)')}</h3>
-              <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-cyan-200 text-cyan-900">NEW</span>
-            </div>
-            <p className="text-sm text-slate-600 leading-relaxed mb-3">
-              {t('guide.ocrCardDesc', 'Upload any JPG or PNG. Our AI OCR detects words with exact coordinates, matches font styles and alignment, and lets you edit in-place and download.')}
-            </p>
-            <a 
-              href="/image-text-editor"
-              onClick={(e) => handleSpaNavigation(e, () => onSelectTool('image-text-editor'))}
-              className="text-xs font-bold text-cyan-800 hover:text-cyan-900 inline-flex items-center gap-1 cursor-pointer"
-            >
+            <span className="text-xs font-bold text-cyan-800 group-hover:text-cyan-900 inline-flex items-center gap-1">
               <span>{t('guide.tryOcrBtn', 'Try Image Text Editor')}</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </a>
-          </div>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </a>
 
-          <div className="p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-sky-50/40 hover:border-sky-300 transition group">
-            <div className="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
-              <Type className="w-6 h-6" />
+          <a
+            href="/edit"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('edit'))}
+            className="flex flex-col justify-between p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-sky-50/40 hover:border-sky-300 hover:shadow-lg transition group cursor-pointer no-underline"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                <Type className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.changeTextTitle', 'Change Existing PDF Text')}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                {t('guide.changeTextDesc', "Select the 'Text' tool in the top toolbar. Click any existing text to start editing. Make text bold or italic, change font size, font family and text color.")}
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.changeTextTitle', 'Change Existing PDF Text')}</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {t('guide.changeTextDesc', "Select the 'Text' tool in the top toolbar. Click any existing text to start editing. Make text bold or italic, change font size, font family and text color.")}
-            </p>
-          </div>
+            <span className="text-xs font-bold text-sky-700 group-hover:text-sky-900 inline-flex items-center gap-1">
+              <span>{t('guide.openPdfEditor', 'Open PDF Editor')}</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </a>
 
-          <div className="p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-cyan-50/40 hover:border-cyan-300 transition group">
-            <div className="w-12 h-12 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
-              <FileSignature className="w-6 h-6" />
+          <a
+            href="/fill-sign"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('fill-sign'))}
+            className="flex flex-col justify-between p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-cyan-50/40 hover:border-cyan-300 hover:shadow-lg transition group cursor-pointer no-underline"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                <FileSignature className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.fillFormsTitle', 'Fill Out PDF Forms')}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                {t('guide.fillFormsDesc', "Click any form field in the PDF and start typing. Form contains no input fields? Select 'Text' to type text and 'Forms' for checkmarks and radio bullets.")}
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.fillFormsTitle', 'Fill Out PDF Forms')}</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {t('guide.fillFormsDesc', "Click any form field in the PDF and start typing. Form contains no input fields? Select 'Text' to type text and 'Forms' for checkmarks and radio bullets.")}
-            </p>
-          </div>
+            <span className="text-xs font-bold text-cyan-700 group-hover:text-cyan-900 inline-flex items-center gap-1">
+              <span>{t('guide.tryFillSign', 'Try Fill & Sign')}</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </a>
 
-          <div className="p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-indigo-50/40 hover:border-indigo-300 transition group">
-            <div className="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
-              <ImageIcon className="w-6 h-6" />
+          <a
+            href="/edit"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('edit'))}
+            className="flex flex-col justify-between p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-indigo-50/40 hover:border-indigo-300 hover:shadow-lg transition group cursor-pointer no-underline"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                <ImageIcon className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.addImageTitle', 'Add Image to PDF')}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                {t('guide.addImageDesc', "Click the 'Images' menu and select 'New Image'. Select an image from your computer and add it to the PDF page. Drag to move it, drag on corners to resize it.")}
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.addImageTitle', 'Add Image to PDF')}</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {t('guide.addImageDesc', "Click the 'Images' menu and select 'New Image'. Select an image from your computer and add it to the PDF page. Drag to move it, drag on corners to resize it.")}
-            </p>
-          </div>
+            <span className="text-xs font-bold text-indigo-700 group-hover:text-indigo-900 inline-flex items-center gap-1">
+              <span>{t('guide.tryAddImage', 'Add Images in Editor')}</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </a>
 
-          <div className="p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-amber-50/40 hover:border-amber-300 transition group">
-            <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
-              <Link2 className="w-6 h-6" />
+          <a
+            href="/edit"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('edit'))}
+            className="flex flex-col justify-between p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-amber-50/40 hover:border-amber-300 hover:shadow-lg transition group cursor-pointer no-underline"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                <Link2 className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.linksTitle', 'Add & Edit Hyperlinks')}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                {t('guide.linksDesc', 'Add new links to web URLs or internal pages in the document. Easily click existing hyperlinks to modify destinations or styling.')}
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.linksTitle', 'Add & Edit Hyperlinks')}</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {t('guide.linksDesc', 'Add new links to web URLs or internal pages in the document. Easily click existing hyperlinks to modify destinations or styling.')}
-            </p>
-          </div>
+            <span className="text-xs font-bold text-amber-700 group-hover:text-amber-900 inline-flex items-center gap-1">
+              <span>{t('guide.tryLinks', 'Edit PDF Links')}</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </a>
 
-          <div className="p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-rose-50/40 hover:border-rose-300 transition group">
-            <div className="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
-              <Square className="w-6 h-6" />
+          <a
+            href="/whiteout"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('whiteout'))}
+            className="flex flex-col justify-between p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-rose-50/40 hover:border-rose-300 hover:shadow-lg transition group cursor-pointer no-underline"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                <Square className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.whiteoutTitle', 'Whiteout PDF')}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                {t('guide.whiteoutDesc', 'Cover part of the PDF page with a white rectangle so sensitive contents or outdated paragraphs are no longer visible.')}
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.whiteoutTitle', 'Whiteout PDF')}</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {t('guide.whiteoutDesc', 'Cover part of the PDF page with a white rectangle so sensitive contents or outdated paragraphs are no longer visible.')}
-            </p>
-          </div>
+            <span className="text-xs font-bold text-rose-700 group-hover:text-rose-900 inline-flex items-center gap-1">
+              <span>{t('guide.tryWhiteout', 'Try Whiteout & Redact')}</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </a>
 
-          <div className="p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-teal-50/40 hover:border-teal-300 transition group">
-            <div className="w-12 h-12 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
-              <Search className="w-6 h-6" />
+          <a
+            href="/edit"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('edit'))}
+            className="flex flex-col justify-between p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-teal-50/40 hover:border-teal-300 hover:shadow-lg transition group cursor-pointer no-underline"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                <Search className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.findReplaceTitle', 'Find and Replace')}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                {t('guide.findReplaceDesc', 'Quickly find and replace words, names, and phrases across lines and pages with case matching and live match counters.')}
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.findReplaceTitle', 'Find and Replace')}</h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {t('guide.findReplaceDesc', 'Quickly find and replace words, names, and phrases across lines and pages with case matching and live match counters.')}
-            </p>
-          </div>
+            <span className="text-xs font-bold text-teal-700 group-hover:text-teal-900 inline-flex items-center gap-1">
+              <span>{t('guide.tryFindReplace', 'Try Find & Replace')}</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </a>
+
+          <a
+            href="/compress"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('compress'))}
+            className="flex flex-col justify-between p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-emerald-50/40 hover:border-emerald-300 hover:shadow-lg transition group cursor-pointer no-underline"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                <Minimize2 className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.compressTitle', 'Compress PDF & Images')}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                {t('guide.compressDesc', 'Reduce PDF sizes or use High Compression to shrink any JPG, PNG, or WebP image strictly under 50 KB for forms and portals.')}
+              </p>
+            </div>
+            <span className="text-xs font-bold text-emerald-700 group-hover:text-emerald-900 inline-flex items-center gap-1">
+              <span>{t('guide.tryCompress', 'Compress Under 50 KB')}</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </a>
+
+          <a
+            href="/invert-pdf"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('invert-pdf'))}
+            className="flex flex-col justify-between p-6 rounded-2xl border border-slate-200 bg-white/80 backdrop-blur-xs hover:bg-cyan-50/40 hover:border-cyan-300 hover:shadow-lg transition group cursor-pointer no-underline"
+          >
+            <div>
+              <div className="w-12 h-12 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center mb-4 group-hover:scale-110 transition">
+                <Contrast className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-2">{t('guide.invertTitle', 'Invert Dark PDFs')}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                {t('guide.invertDesc', 'Convert dark-mode or black-background lecture slides into crisp white pages with sharp black text ready for printing.')}
+              </p>
+            </div>
+            <span className="text-xs font-bold text-cyan-700 group-hover:text-cyan-900 inline-flex items-center gap-1">
+              <span>{t('guide.tryInvert', 'Try Invert Dark PDF')}</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+            </span>
+          </a>
 
         </div>
 
