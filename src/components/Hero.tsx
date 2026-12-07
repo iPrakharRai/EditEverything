@@ -12,7 +12,10 @@ import {
   ChevronDown, 
   FileCheck2, 
   FileSignature, 
-  Layers 
+  Layers,
+  Camera,
+  Contrast,
+  Minimize2
 } from 'lucide-react';
 import { generateSamplePdfBytesAsync } from '../utils/samplePdfs';
 import { trackFileUpload } from '../utils/analytics';
@@ -60,6 +63,14 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
     onLoadCustomFile({ name: names[type], bytes }, 'edit');
   };
 
+  const handleScrollToTools = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const el = document.getElementById('tool-grid');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <section className="relative overflow-hidden pt-10 sm:pt-16 pb-16 sm:pb-24 border-b border-slate-200/80 w-full bg-transparent">
       
@@ -104,8 +115,8 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
             </button>
 
             <a
-              href="/edit"
-              onClick={(e) => handleSpaNavigation(e, () => onSelectTool('edit'))}
+              href="#tool-grid"
+              onClick={handleScrollToTools}
               className="w-full sm:w-auto px-6 py-4 sm:py-4.5 text-sm sm:text-base font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] rounded-xl sm:rounded-2xl transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{t('hero.exploreBtn', 'Explore All Tools')}</span>
@@ -163,6 +174,55 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
           </div>
         </div>
 
+        {/* Standout Tools Quick Launch Pills */}
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mb-7 max-w-4xl mx-auto">
+          <a
+            href="/exam-photo-resizer"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('exam-photo-resizer'))}
+            className="px-3.5 py-2 rounded-full bg-white/95 hover:bg-teal-50 border border-teal-200 hover:border-teal-400 text-xs sm:text-sm font-bold text-slate-700 hover:text-teal-800 shadow-xs flex items-center gap-2 transition cursor-pointer"
+          >
+            <Camera className="w-4 h-4 text-teal-600" />
+            <span>Passport &amp; Exam Photo (20–50 KB)</span>
+            <span className="text-[10px] font-black bg-teal-600 text-white px-1.5 py-0.5 rounded-full">NEW</span>
+          </a>
+
+          <a
+            href="/image-text-editor"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('image-text-editor'))}
+            className="px-3.5 py-2 rounded-full bg-white/95 hover:bg-cyan-50 border border-cyan-200 hover:border-cyan-400 text-xs sm:text-sm font-bold text-slate-700 hover:text-cyan-800 shadow-xs flex items-center gap-2 transition cursor-pointer"
+          >
+            <ScanText className="w-4 h-4 text-cyan-600" />
+            <span>Edit Text in Image</span>
+          </a>
+
+          <a
+            href="/invert-pdf"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('invert-pdf'))}
+            className="px-3.5 py-2 rounded-full bg-white/95 hover:bg-slate-100 border border-slate-200 hover:border-slate-400 text-xs sm:text-sm font-bold text-slate-700 shadow-xs flex items-center gap-2 transition cursor-pointer"
+          >
+            <Contrast className="w-4 h-4 text-slate-700" />
+            <span>Invert Dark PDF</span>
+          </a>
+
+          <a
+            href="/fill-sign"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('fill-sign'))}
+            className="px-3.5 py-2 rounded-full bg-white/95 hover:bg-blue-50 border border-blue-200 hover:border-blue-400 text-xs sm:text-sm font-bold text-slate-700 hover:text-blue-800 shadow-xs flex items-center gap-2 transition cursor-pointer"
+          >
+            <FileSignature className="w-4 h-4 text-blue-600" />
+            <span>Fill &amp; Sign PDF &amp; Images</span>
+          </a>
+
+          <a
+            href="/compress"
+            onClick={(e) => handleSpaNavigation(e, () => onSelectTool('compress'))}
+            className="px-3.5 py-2 rounded-full bg-white/95 hover:bg-emerald-50 border border-emerald-200 hover:border-emerald-400 text-xs sm:text-sm font-bold text-slate-700 hover:text-emerald-800 shadow-xs flex items-center gap-2 transition cursor-pointer"
+          >
+            <Minimize2 className="w-4 h-4 text-emerald-600" />
+            <span>Compress Under 50 KB</span>
+          </a>
+        </div>
+
         {/* Privacy Note */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 text-xs sm:text-sm text-slate-500 font-medium">
           <div className="flex items-center gap-1.5">
@@ -170,7 +230,7 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
             <span>{t('hero.filesPrivate', 'Files stay private.')}</span>
           </div>
           <span className="hidden sm:inline">•</span>
-          <span>{t('hero.processedLocally', 'Processed locally in your browser when possible.')}</span>
+          <span>{t('hero.processedLocally', 'Processed 100% locally in your browser — files never leave your device.')}</span>
           <span className="hidden sm:inline">•</span>
           <span>{t('hero.freeService', 'Free service for documents up to 200 pages.')}</span>
         </div>

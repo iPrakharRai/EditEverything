@@ -94,7 +94,7 @@ export const ToolGrid: React.FC<ToolGridProps> = ({ onSelectTool }) => {
   });
 
   return (
-    <section className="py-12 sm:py-16 w-full max-w-7xl 2xl:max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 overflow-hidden" aria-labelledby="tools-heading">
+    <section id="tool-grid" className="scroll-mt-20 py-12 sm:py-16 w-full max-w-7xl 2xl:max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 overflow-hidden" aria-labelledby="tools-heading">
       {/* Accessible h2 heading establishing descending semantic hierarchy: h1 (Hero) -> h2 (Tools section) -> h3 (Tool cards) */}
       <h2 id="tools-heading" className="sr-only">
         {t('tools.allToolsHeading', 'All PDF & Image Tools')}
