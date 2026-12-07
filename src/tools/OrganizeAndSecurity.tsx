@@ -406,7 +406,7 @@ export const OrganizeAndSecurity: React.FC<OrganizeAndSecurityProps> = ({ toolId
         <div className="w-12 h-12 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <IconComp className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">{current.title}</h2>
+        <h1 className="text-3xl font-extrabold text-slate-800">{current.title}</h1>
         <p className="text-sm text-slate-500 mt-1 max-w-lg mx-auto">{current.subtitle}</p>
       </div>
 

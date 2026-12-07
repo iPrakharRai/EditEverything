@@ -1823,9 +1823,9 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             <ArrowLeft className="w-5 h-5" /> Back to all tools
           </button>
           <div className="text-center mb-6">
-            <h2 className="text-4xl sm:text-5xl font-black text-slate-800 tracking-tight">
+            <h1 className="text-4xl sm:text-5xl font-black text-slate-800 tracking-tight">
               {isImageEditorMode ? 'Edit Text in Image (OCR)' : 'EditEverything PDF & Image Editor'}
-            </h2>
+            </h1>
             <p className="text-base sm:text-xl text-slate-500 mt-2.5 font-medium">
               {isImageEditorMode
                 ? 'Upload any image (PNG, JPG, WebP) to read & edit text in-place with AI OCR, or convert directly to PDF.'

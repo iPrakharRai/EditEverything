@@ -275,7 +275,7 @@ export const SplitPdf: React.FC<SplitPdfProps> = ({ onBack }) => {
         <div className="w-12 h-12 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <Scissors className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Split PDF Document</h2>
+        <h1 className="text-3xl font-extrabold text-slate-800">Split PDF Document</h1>
         <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
           Extract specific pages, divide into custom ranges, or separate into individual documents.
         </p>

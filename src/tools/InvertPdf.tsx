@@ -286,9 +286,9 @@ export const InvertPdf: React.FC<InvertPdfProps> = ({ onBack, initialFile }) => 
               <span>Dark to Light Converter — 100% Client-Side Privacy</span>
             </div>
 
-            <h2 className="text-4xl sm:text-5xl font-black text-slate-800 tracking-tight">
+            <h1 className="text-4xl sm:text-5xl font-black text-slate-800 tracking-tight">
               {t('invert.title', 'Invert & Clean Dark PDF')}
-            </h2>
+            </h1>
             <p className="text-base sm:text-xl text-slate-500 mt-2.5 font-medium max-w-2xl mx-auto">
               {t('invert.subtitle', 'If your PDF has a black or dark background, clean it into pure white paper with crisp black text, while keeping photos and diagrams in full color.')}
             </p>

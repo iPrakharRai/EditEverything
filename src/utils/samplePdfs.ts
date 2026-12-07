@@ -1,6 +1,5 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-
 export async function generateSamplePdfBytesAsync(type: 'contract' | 'invoice' | 'report' | 'form' | 'dark-mode'): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const doc = await PDFDocument.create();
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
   const fontRegular = await doc.embedFont(StandardFonts.Helvetica);

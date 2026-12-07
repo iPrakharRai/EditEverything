@@ -192,11 +192,11 @@ export const ProtectUnlock: React.FC<ProtectUnlockProps> = ({ mode, onBack }) =>
         }`}>
           {isProtect ? <Lock className="w-7 h-7" /> : <Unlock className="w-7 h-7" />}
         </div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-800">
           {isProtect 
             ? t('protect.title', 'Protect PDF with Password') 
             : t('unlock.title', 'Unlock Password Protected PDF')}
-        </h2>
+        </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-lg mx-auto">
           {isProtect 
             ? t('protect.desc', 'Encrypt your document with real military-grade AES-256 standard encryption. No unauthorized viewers, 100% private in your browser.')

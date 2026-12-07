@@ -155,7 +155,7 @@ export const CompressPdf: React.FC<CompressPdfProps> = ({ onBack }) => {
         <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <Minimize2 className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Compress PDF & Images</h2>
+        <h1 className="text-3xl font-extrabold text-slate-800">Compress PDF &amp; Images</h1>
         <p className="text-sm text-slate-500 mt-1 max-w-lg mx-auto">
           Shrink PDF documents or compress JPG, PNG, and WebP images—including High Compression guaranteed under 50 KB.
         </p>

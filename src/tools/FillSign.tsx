@@ -651,7 +651,7 @@ export const FillSign: React.FC<FillSignProps> = ({ onBack }) => {
         <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <FileSignature className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Fill &amp; Sign PDF &amp; Images</h2>
+        <h1 className="text-3xl font-extrabold text-slate-800">Fill &amp; Sign PDF &amp; Images</h1>
         <p className="text-sm text-slate-500 mt-1 max-w-lg mx-auto">
           Draw, type, or upload your signature, pick any date, fill out text, and drag items onto any PDF or image.
         </p>

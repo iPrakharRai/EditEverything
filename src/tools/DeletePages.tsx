@@ -170,7 +170,7 @@ export const DeletePages: React.FC<DeletePagesProps> = ({ onBack }) => {
         <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <Trash2 className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Delete PDF Pages</h2>
+        <h1 className="text-3xl font-extrabold text-slate-800">Delete PDF Pages</h1>
         <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
           Visually select pages you want to permanently remove from your PDF document.
         </p>

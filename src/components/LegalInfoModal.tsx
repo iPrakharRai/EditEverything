@@ -290,9 +290,9 @@ export const LegalInfoModal: React.FC<LegalInfoModalProps> = ({
                     <li>We do not sell personal data, metadata, or document contents to any third parties or AI training data sets.</li>
                   </ul>
 
-                  <h3 className="text-base font-bold text-slate-800">2. Local Storage Usage</h3>
+                  <h3 className="text-base font-bold text-slate-800">2. Local Storage &amp; Anonymous Analytics</h3>
                   <p>
-                    The only data saved to your browser&apos;s local storage is your language preference (<code>editeverything_lang</code>) to preserve your interface language on return visits. You can disable or purge this anytime in our <strong>Privacy Settings</strong> tab.
+                    EditEverything saves your interface language preference (<code>editeverything_lang</code>) locally in your browser. On production domains, we use anonymous Google Analytics 4 (<code>G-L3L9B115H1</code>) aggregate counts (page views and upload/download totals)—never document contents, filenames, or personal PII.
                   </p>
 
                   <h3 className="text-base font-bold text-slate-800">3. GDPR & CCPA Compliance</h3>
@@ -343,6 +343,11 @@ export const LegalInfoModal: React.FC<LegalInfoModalProps> = ({
                           <td className="py-2.5 font-mono text-cyan-800 font-bold">editeverything_lang</td>
                           <td className="py-2.5">localStorage</td>
                           <td className="py-2.5">Stores chosen interface language (e.g. English, Deutsch)</td>
+                        </tr>
+                        <tr>
+                          <td className="py-2.5 font-mono text-cyan-800 font-bold">_ga / _ga_*</td>
+                          <td className="py-2.5">Analytics (GA4)</td>
+                          <td className="py-2.5">Anonymous aggregate traffic counts in production (zero document data)</td>
                         </tr>
                       </tbody>
                     </table>
@@ -434,7 +439,7 @@ export const LegalInfoModal: React.FC<LegalInfoModalProps> = ({
                   <div className="p-4 bg-cyan-50 border border-cyan-200 rounded-2xl flex items-center gap-3 text-cyan-900 text-xs sm:text-sm">
                     <ShieldCheck className="w-5 h-5 text-cyan-700 shrink-0" />
                     <div>
-                      <strong>Zero-Telemetry Verified:</strong> No Google Analytics, Facebook Pixels, or telemetry trackers are injected into this session.
+                      <strong>Zero-Upload Verified:</strong> All PDF &amp; image processing runs strictly inside your browser—zero file uploads occur. Production pages collect anonymous GA4 usage metrics only (<code>G-L3L9B115H1</code>).
                     </div>
                   </div>
 
@@ -542,44 +547,42 @@ export const LegalInfoModal: React.FC<LegalInfoModalProps> = ({
                     <div>
                       <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800">Free Web</span>
                       <div className="text-4xl font-black text-slate-800 my-3">$0</div>
-                      <p className="text-xs text-slate-500 mb-4">Complete access to all 40+ client-side tools with total privacy.</p>
+                      <p className="text-xs text-slate-500 mb-4">Complete access to all 26 client-side tools with total privacy.</p>
                       
                       <ul className="space-y-2 text-xs text-slate-600 mb-6">
-                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> All 40+ PDF & Image tools</li>
-                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Up to 200 pages or 50 MB per file</li>
-                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> AI OCR text detection & editing</li>
+                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> All 26 PDF &amp; Image tools</li>
+                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Recommended up to 200 pages per PDF</li>
+                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> AI OCR text detection &amp; editing</li>
                         <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> Invert dark PDFs to clean white</li>
-                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> 100% Client-side privacy</li>
+                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-600" /> 100% Client-side zero-upload privacy</li>
                       </ul>
                     </div>
                     <button 
                       onClick={onClose} 
                       className="w-full py-3 bg-gradient-to-r from-[#00bed6] to-[#0891b2] text-white font-bold text-sm rounded-xl transition shadow-md shadow-cyan-500/20 active:scale-95 cursor-pointer"
                     >
-                      Active on Web
+                      Active on Web — $0 Forever
                     </button>
                   </div>
 
                   <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
                     <div>
-                      <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800">Pro Desktop + Web</span>
-                      <div className="text-4xl font-black text-slate-800 my-3">$7.50<span className="text-xs text-slate-400 font-semibold">/mo</span></div>
-                      <p className="text-xs text-slate-500 mb-4">For power users handling huge batches and offline desktop workflows.</p>
+                      <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800">Offline Desktop Suite</span>
+                      <div className="text-3xl font-black text-slate-800 my-3">Coming Soon</div>
+                      <p className="text-xs text-slate-500 mb-4">Dedicated Windows/macOS installers for bulk local batch workflows are currently on our roadmap.</p>
                       
                       <ul className="space-y-2 text-xs text-slate-600 mb-6">
-                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-cyan-600" /> Unlimited document size & pages</li>
-                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-cyan-600" /> Offline Windows & macOS Desktop Apps</li>
-                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-cyan-600" /> High-speed bulk batch processing</li>
-                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-cyan-600" /> Priority OCR with multi-core support</li>
-                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-cyan-600" /> Priority 24/7 email support</li>
+                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-cyan-600" /> Native Windows &amp; macOS installers</li>
+                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-cyan-600" /> Folder-level bulk batch automation</li>
+                        <li className="flex items-center gap-2"><Check className="w-4 h-4 text-cyan-600" /> Full local system font integration</li>
                       </ul>
                     </div>
-                    <button 
-                      onClick={() => alert('Pro subscription checkout initiated. Contact raiprakhar0123@gmail.com for license keys.')} 
-                      className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl transition shadow-md active:scale-95 cursor-pointer"
+                    <a 
+                      href="mailto:raiprakhar0123@gmail.com?subject=EditEverything%20Desktop%20Early%20Access"
+                      className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl transition shadow-md active:scale-95 cursor-pointer text-center block"
                     >
-                      Upgrade to Pro
-                    </button>
+                      Request Early Access
+                    </a>
                   </div>
                 </div>
               </div>
@@ -589,38 +592,38 @@ export const LegalInfoModal: React.FC<LegalInfoModalProps> = ({
             {activeSection === 'desktop' && (
               <div className="max-w-3xl space-y-6">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-1 rounded-full">Offline Workflows</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-100 px-2.5 py-1 rounded-full">Roadmap • Coming Soon</span>
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-800 mt-2">EditEverything Desktop</h2>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-1">Available for Windows 10/11 and macOS.</p>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-1">Native Windows &amp; macOS installers are planned for upcoming release.</p>
                 </div>
 
                 <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-xs space-y-4">
                   <p className="text-sm text-slate-600 leading-relaxed">
-                    EditEverything Desktop brings all the power of our browser suite directly to your local computer without requiring an active internet connection. Perfect for working with confidential financial contracts, medical records, and legal briefs.
+                    Every web tool on EditEverything already runs locally in your browser without server uploads. Native desktop apps are in development for folder-level batch automation.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <button 
-                      onClick={() => alert('Downloading EditEverything Desktop for Windows (x64 Installer)...')}
+                    <a 
+                      href="mailto:raiprakhar0123@gmail.com?subject=Windows%20Desktop%20Early%20Access"
                       className="p-4 rounded-2xl bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 text-left transition flex items-center justify-between group cursor-pointer"
                     >
                       <div>
-                        <div className="font-bold text-slate-800 text-sm">Download for Windows</div>
-                        <div className="text-xs text-slate-500">Windows 10 & 11 (64-bit .msi)</div>
+                        <div className="font-bold text-slate-800 text-sm">Windows Desktop (Soon)</div>
+                        <div className="text-xs text-slate-500">Request Windows early access</div>
                       </div>
                       <Download className="w-5 h-5 text-cyan-700 group-hover:translate-y-0.5 transition" />
-                    </button>
+                    </a>
 
-                    <button 
-                      onClick={() => alert('Downloading EditEverything Desktop for macOS (Apple Silicon & Intel DMG)...')}
+                    <a 
+                      href="mailto:raiprakhar0123@gmail.com?subject=macOS%20Desktop%20Early%20Access"
                       className="p-4 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-left transition flex items-center justify-between group cursor-pointer"
                     >
                       <div>
-                        <div className="font-bold text-slate-800 text-sm">Download for macOS</div>
-                        <div className="text-xs text-slate-500">Universal .dmg (Apple Silicon & Intel)</div>
+                        <div className="font-bold text-slate-800 text-sm">macOS Desktop (Soon)</div>
+                        <div className="text-xs text-slate-500">Request macOS early access</div>
                       </div>
                       <Download className="w-5 h-5 text-slate-700 group-hover:translate-y-0.5 transition" />
-                    </button>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -739,9 +742,9 @@ export const LegalInfoModal: React.FC<LegalInfoModalProps> = ({
             {activeSection === 'api' && (
               <div className="max-w-3xl space-y-6">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-2.5 py-1 rounded-full">Developer Platform</span>
-                  <h2 className="text-2xl sm:text-3xl font-black text-slate-800 mt-2">HTML to PDF REST API</h2>
-                  <p className="text-xs sm:text-sm text-slate-500 mt-1">Convert raw HTML, URLs, and Markdown into pixel-perfect PDF documents programmatically.</p>
+                  <span className="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-100 px-2.5 py-1 rounded-full">Developer Preview • Planned</span>
+                  <h2 className="text-2xl sm:text-3xl font-black text-slate-800 mt-2">HTML to PDF REST API (Coming Soon)</h2>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-1">Programmatic PDF automation is planned for developer preview. All 26 web tools work free today without API keys.</p>
                 </div>
 
                 <div className="bg-slate-900 rounded-2xl p-4 text-xs font-mono text-slate-200 overflow-x-auto relative">

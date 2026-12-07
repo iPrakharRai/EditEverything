@@ -26,9 +26,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     
     <!-- Primary SEO Meta Tags -->
-    <title>EditEverything - Free Online PDF & Image Editor & Tools</title>
-    <meta name="description" content="EditEverything is a free, 100% private online PDF and image editor. Edit existing text directly in PDFs and images with AI OCR, invert dark PDFs to clean white, merge, split, compress, and sign files with complete privacy." />
-    <meta name="keywords" content="PDF editor, edit PDF, free PDF tools, invert PDF, dark mode PDF to white, clean black background PDF, image text editor, OCR editor, merge PDF, split PDF, compress PDF, fill and sign PDF, edit existing text in PDF" />
+    <title>EditEverything - Free Private PDF & Image Editor</title>
+    <meta name="description" content="Edit PDFs and images 100% locally in your browser. Edit text with AI OCR, invert dark PDFs to white, merge, split, compress, and sign with zero uploads." />
+    <meta name="keywords" content="PDF editor, edit PDF, free PDF tools, invert PDF, dark mode PDF to white, image text editor, OCR editor, merge PDF, split PDF, compress PDF, fill and sign PDF" />
     <meta name="author" content="Prakhar Rai" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#0891b2" />
@@ -37,19 +37,19 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.editeverything.online/" />
-    <meta property="og:title" content="EditEverything - Free Online PDF & Image Editor & Tools" />
-    <meta property="og:description" content="Free, 100% private client-side PDF and image suite. Edit text with AI OCR, clean dark backgrounds to crisp white, merge, split, compress, and sign documents with zero cloud uploads." />
+    <meta property="og:title" content="EditEverything - Free Private PDF & Image Editor" />
+    <meta property="og:description" content="Edit PDFs and images 100% locally in your browser. Edit text with AI OCR, invert dark PDFs to white, merge, split, compress, and sign with zero uploads." />
     <meta property="og:site_name" content="EditEverything" />
-    <meta property="og:image" content="https://www.editeverything.online/favicon-192x192.png" />
-    <meta property="og:image:width" content="192" />
-    <meta property="og:image:height" content="192" />
+    <meta property="og:image" content="https://www.editeverything.online/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
     <!-- Twitter -->
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://www.editeverything.online/" />
-    <meta name="twitter:title" content="EditEverything - Free Online PDF & Image Editor & Tools" />
-    <meta name="twitter:description" content="Free, 100% private client-side PDF and image suite. Edit text with AI OCR, clean dark backgrounds, merge, split, compress, and sign documents." />
-    <meta name="twitter:image" content="https://www.editeverything.online/favicon-192x192.png" />
+    <meta name="twitter:title" content="EditEverything - Free Private PDF & Image Editor" />
+    <meta name="twitter:description" content="Edit PDFs and images 100% locally in your browser. Edit text with AI OCR, invert dark PDFs to white, merge, split, compress, and sign with zero uploads." />
+    <meta name="twitter:image" content="https://www.editeverything.online/og-image.png" />
 
     <!-- Schema.org JSON-LD Structured Data for Search Engines -->
     <script type="application/ld+json">
@@ -62,7 +62,15 @@
           "name": "EditEverything",
           "alternateName": ["Edit Everything", "EditEverything Online", "editeverything.online"],
           "url": "https://www.editeverything.online/",
+          "inLanguage": "en",
+          "publisher": { "@id": "https://www.editeverything.online/#organization" },
           "description": "Free, 100% private client-side PDF & Image Editor and online document tools."
+        },
+        {
+          "@type": "Person",
+          "@id": "https://www.editeverything.online/#person",
+          "name": "Prakhar Rai",
+          "email": "mailto:raiprakhar0123@gmail.com"
         },
         {
           "@type": "Organization",
@@ -75,28 +83,32 @@
             "width": 192,
             "height": 192
           },
-          "founder": {
-            "@type": "Person",
-            "name": "Prakhar Rai"
-          }
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "email": "raiprakhar0123@gmail.com"
+          },
+          "founder": { "@id": "https://www.editeverything.online/#person" }
         },
         {
           "@type": "WebApplication",
           "@id": "https://www.editeverything.online/#webapp",
           "name": "EditEverything",
           "url": "https://www.editeverything.online/",
-          "description": "Free, pleasant, and productive PDF & image editor packed with 25+ client-side tools. Edit existing text in PDFs and images with AI OCR, invert dark backgrounds, merge, split, compress, and sign documents with complete privacy.",
-          "applicationCategory": "BusinessApplication, UtilitiesApplication",
+          "image": "https://www.editeverything.online/og-image.png",
+          "description": "Free, client-side PDF & image editor featuring 26 browser tools. Edit PDF and image text with AI OCR, invert dark PDFs, prep exam photos under 50 KB, merge, split, compress, and sign with zero uploads.",
+          "applicationCategory": ["BusinessApplication", "UtilitiesApplication"],
           "operatingSystem": "All",
+          "isAccessibleForFree": true,
+          "inLanguage": "en",
           "browserRequirements": "Requires JavaScript. Works in Chrome, Edge, Firefox, Safari.",
+          "isPartOf": { "@id": "https://www.editeverything.online/#website" },
+          "publisher": { "@id": "https://www.editeverything.online/#organization" },
+          "creator": { "@id": "https://www.editeverything.online/#person" },
           "offers": {
             "@type": "Offer",
             "price": "0",
             "priceCurrency": "USD"
-          },
-          "creator": {
-            "@type": "Person",
-            "name": "Prakhar Rai"
           }
         }
       ]

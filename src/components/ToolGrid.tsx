@@ -125,6 +125,7 @@ export const ToolGrid: React.FC<ToolGridProps> = ({ onSelectTool }) => {
           <Search className="w-4 h-4 sm:w-5 sm:h-5 absolute left-3.5 top-3 text-slate-400" />
           <input
             type="text"
+            aria-label={t("tools.search", "Search all PDF and image tools")}
             placeholder={t("tools.search", "Search all tools...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}

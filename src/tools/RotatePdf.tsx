@@ -57,7 +57,7 @@ export const RotatePdf: React.FC<RotatePdfProps> = ({ onBack }) => {
         <div className="w-12 h-12 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <RotateCw className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Rotate PDF</h2>
+        <h1 className="text-3xl font-extrabold text-slate-800">Rotate PDF</h1>
         <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
           Rotate individual pages or all pages permanently.
         </p>

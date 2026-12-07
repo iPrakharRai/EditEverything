@@ -140,7 +140,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-6 max-w-sm">
-              We help with your PDF & image tasks. Easy, pleasant, and productive PDF & image editor packed with 40+ tools for editing, converting, merging, splitting, signing, and organizing documents.
+              We help with your PDF &amp; image tasks. Easy, pleasant, and productive PDF &amp; image editor packed with 26 free client-side tools for editing, converting, merging, splitting, signing, and organizing documents.
             </p>
             <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-300">
               <span>Made with</span>
@@ -154,24 +154,24 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
             <h3 className="text-white font-bold text-xs sm:text-sm uppercase tracking-wider mb-4">
               Resources
             </h3>
-            <ul className="space-y-2.5 text-xs sm:text-sm">
-              <li><button onClick={() => setActiveModalSection('pricing')} className="text-left hover:text-cyan-400 transition cursor-pointer">Pricing & Upgrade</button></li>
-              <li><button onClick={() => setActiveModalSection('desktop')} className="text-left hover:text-cyan-400 transition cursor-pointer">EditEverything Desktop</button></li>
-              <li><button onClick={() => setActiveModalSection('gsuite')} className="text-left hover:text-cyan-400 transition cursor-pointer">EditEverything for G Suite</button></li>
-              <li><button onClick={() => setActiveModalSection('education')} className="text-left hover:text-cyan-400 transition cursor-pointer">EditEverything for Education</button></li>
-              <li><button onClick={() => setActiveModalSection('about')} className="text-left hover:text-cyan-400 transition cursor-pointer">About</button></li>
-              <li><button onClick={() => setActiveModalSection('blog')} className="text-left hover:text-cyan-400 transition cursor-pointer">Blog</button></li>
+            <ul className="space-y-1.5 text-xs sm:text-sm">
+              <li><a href="/about" onClick={(e) => handleSpaNavigation(e, () => onSelectTool('about'))} className="inline-block py-1 text-left hover:text-cyan-400 transition cursor-pointer">About EditEverything</a></li>
+              <li><a href="/privacy-security" onClick={(e) => handleSpaNavigation(e, () => onSelectTool('privacy-security'))} className="inline-block py-1 text-left hover:text-cyan-400 transition cursor-pointer">Privacy &amp; Zero-Upload Proof</a></li>
+              <li><button onClick={() => setActiveModalSection('pricing')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">Plans ($0 Web Suite)</button></li>
+              <li><button onClick={() => setActiveModalSection('desktop')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">EditEverything Desktop</button></li>
+              <li><button onClick={() => setActiveModalSection('education')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">For Students &amp; Education</button></li>
+              <li><button onClick={() => setActiveModalSection('blog')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">Guides &amp; Updates</button></li>
             </ul>
           </div>
 
           {/* API & Legal */}
           <div>
             <h3 className="text-white font-bold text-xs sm:text-sm uppercase tracking-wider mb-4">
-              API
+              Platform
             </h3>
-            <ul className="space-y-2.5 text-xs sm:text-sm mb-6">
-              <li><button onClick={() => setActiveModalSection('api')} className="text-left hover:text-cyan-400 transition cursor-pointer">HTML to PDF API</button></li>
-              <li><button onClick={() => setActiveModalSection('docs')} className="text-left hover:text-cyan-400 transition cursor-pointer">Developer Docs</button></li>
+            <ul className="space-y-1.5 text-xs sm:text-sm mb-6">
+              <li><button onClick={() => setActiveModalSection('api')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">HTML to PDF API (Soon)</button></li>
+              <li><button onClick={() => setActiveModalSection('docs')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">Developer Docs</button></li>
             </ul>
 
             <h3 className="text-white font-bold text-xs sm:text-sm uppercase tracking-wider mb-3">
@@ -179,7 +179,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
             </h3>
             <a 
               href="mailto:raiprakhar0123@gmail.com?subject=Hello%20EditEverything" 
-              className="text-xs sm:text-sm text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5 transition"
+              className="text-xs sm:text-sm text-cyan-400 hover:text-cyan-300 inline-flex items-center gap-1.5 py-1 transition"
             >
               <Mail className="w-3.5 h-3.5" />
               <span>raiprakhar0123@gmail.com</span>
@@ -191,19 +191,19 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
             <h3 className="text-white font-bold text-xs sm:text-sm uppercase tracking-wider mb-4">
               Legal
             </h3>
-            <ul className="space-y-2.5 text-xs sm:text-sm">
-              <li><button onClick={() => setActiveModalSection('terms')} className="text-left hover:text-cyan-400 transition cursor-pointer">Terms of Use</button></li>
-              <li><button onClick={() => setActiveModalSection('privacy')} className="text-left hover:text-cyan-400 transition cursor-pointer">Privacy Policy</button></li>
-              <li><button onClick={() => setActiveModalSection('cookies')} className="text-left hover:text-cyan-400 transition cursor-pointer">Cookies</button></li>
-              <li><button onClick={() => setActiveModalSection('privacy-settings')} className="text-left hover:text-cyan-400 transition cursor-pointer">Privacy Settings</button></li>
-              <li><button onClick={() => setActiveModalSection('security')} className="text-left hover:text-cyan-400 transition cursor-pointer">Security</button></li>
-              <li><button onClick={() => setActiveModalSection('sla')} className="text-left hover:text-cyan-400 transition cursor-pointer">SLA</button></li>
+            <ul className="space-y-1.5 text-xs sm:text-sm">
+              <li><button onClick={() => setActiveModalSection('terms')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">Terms of Use</button></li>
+              <li><a href="/privacy-security" onClick={(e) => handleSpaNavigation(e, () => onSelectTool('privacy-security'))} className="inline-block py-1 text-left hover:text-cyan-400 transition cursor-pointer">Privacy Policy</a></li>
+              <li><button onClick={() => setActiveModalSection('cookies')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">Cookies</button></li>
+              <li><button onClick={() => setActiveModalSection('privacy-settings')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">Privacy Settings</button></li>
+              <li><button onClick={() => setActiveModalSection('security')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">Security Architecture</button></li>
+              <li><button onClick={() => setActiveModalSection('sla')} className="py-1 text-left hover:text-cyan-400 transition cursor-pointer">Service Reliability</button></li>
             </ul>
           </div>
 
         </div>
 
-        {/* 3. Comprehensive List of Tools (All 42+ EditEverything Tools) */}
+        {/* 3. Comprehensive List of Tools (26 EditEverything Tools) */}
         <div className="pt-8 border-t border-slate-800">
           <h3 className="text-white font-bold text-xs sm:text-sm uppercase tracking-wider mb-4">
             {t('footer.tools', 'Tools')}
@@ -214,10 +214,10 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
                 key={idx}
                 href={`/${item.toolId}`}
                 onClick={(e) => handleSpaNavigation(e, () => onSelectTool(item.toolId))}
-                className="block text-left text-slate-300 hover:text-cyan-400 transition cursor-pointer truncate py-1"
-                title={t('tool.' + item.toolId + '.name', item.name)}
+                className="block text-left text-slate-300 hover:text-cyan-400 transition cursor-pointer truncate py-1.5"
+                title={item.name}
               >
-                {t('tool.' + item.toolId + '.name', item.name)}
+                {item.name}
               </a>
             ))}
           </div>

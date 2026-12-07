@@ -23,6 +23,8 @@ const OrganizeAndSecurity = lazy(() => import('./tools/OrganizeAndSecurity').the
 const ImageTextEditor = lazy(() => import('./tools/ImageTextEditor').then(m => ({ default: m.ImageTextEditor })));
 const InvertPdf = lazy(() => import('./tools/InvertPdf').then(m => ({ default: m.InvertPdf })));
 const ExamPhotoResizer = lazy(() => import('./tools/ExamPhotoResizer').then(m => ({ default: m.ExamPhotoResizer })));
+const InfoPage = lazy(() => import('./tools/InfoPage').then(m => ({ default: m.InfoPage })));
+import { ToolSeoDetails } from './components/ToolSeoDetails';
 
 const ToolLoadingFallback = () => (
   <div className="flex flex-col items-center justify-center min-h-[50vh] py-16" aria-live="polite">
@@ -36,7 +38,7 @@ const VALID_TOOLS = [
   'delete-pages', 'crop', 'rotate', 'watermark', 'page-numbers', 'header-footer',
   'bates-numbering', 'resize', 'metadata', 'flatten', 'grayscale', 'whiteout',
   'fill-sign', 'protect', 'unlock', 'pdf-to-images', 'images-to-pdf',
-  'pdf-to-text', 'ocr', 'exam-photo-resizer'
+  'pdf-to-text', 'ocr', 'exam-photo-resizer', 'about', 'privacy-security'
 ];
 
 function getToolFromLocation(): string | null {
@@ -255,7 +257,19 @@ export function App() {
           {activeToolId === 'exam-photo-resizer' && (
             <ExamPhotoResizer onBack={handleGoHome} />
           )}
+
+          {(activeToolId === 'about' || activeToolId === 'privacy-security') && (
+            <InfoPage
+              mode={activeToolId}
+              onBack={handleGoHome}
+              onSelectTool={handleSelectTool}
+            />
+          )}
         </Suspense>
+
+        {activeToolId && activeToolId !== 'about' && activeToolId !== 'privacy-security' && !isEditorDocumentLoaded && (
+          <ToolSeoDetails toolId={activeToolId} onSelectTool={handleSelectTool} />
+        )}
       </main>
 
       {/* Footer (hidden in focused document editor workspace) */}

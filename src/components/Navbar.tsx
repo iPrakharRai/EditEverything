@@ -114,12 +114,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
             <a 
               href="/"
               onClick={(e) => handleSpaNavigation(e, onGoHome)} 
-              className="flex items-center gap-2 group cursor-pointer text-left transition active:scale-95 shrink-0"
+              className="flex items-center gap-1.5 sm:gap-2 group cursor-pointer text-left transition active:scale-95 shrink-0"
             >
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#00e5ff] via-[#00bed6] to-[#0891b2] flex items-center justify-center text-white font-black text-xs sm:text-sm tracking-tight shadow-md shadow-cyan-500/25 group-hover:scale-105 transition-transform">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#00e5ff] via-[#00bed6] to-[#0891b2] flex items-center justify-center text-white font-black text-xs sm:text-sm tracking-tight shadow-md shadow-cyan-500/25 group-hover:scale-105 transition-transform">
                 EE
               </div>
-              <span className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight shrink-0">
+              <span className="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight shrink-0">
                 Edit<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00b4d8] to-[#0891b2]">Everything</span>
               </span>
             </a>
@@ -194,15 +194,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
             <button
               type="button"
               onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)}
-              className="lg:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-50/90 text-cyan-800 border border-cyan-200 text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs shrink-0"
+              className="lg:hidden flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[34px] rounded-xl bg-cyan-50/90 text-cyan-800 border border-cyan-200 text-[11px] sm:text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs shrink-0"
             >
-              <span>{t('nav.allTools', 'All Tools')}</span>
+              <span><span className="hidden sm:inline">All </span>{t('nav.toolsLabel', 'Tools')}</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isMegaMenuOpen ? 'rotate-180 text-cyan-600' : 'text-slate-500'}`} />
             </button>
           </div>
 
           {/* Right: Pricing, Desktop, Log In, Language */}
-          <div className="flex items-center gap-2 sm:gap-3.5 xl:gap-5 text-xs sm:text-sm font-semibold text-slate-600 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3.5 xl:gap-5 text-xs sm:text-sm font-semibold text-slate-600 shrink-0">
             <button 
               onClick={() => setShowPricingModal(true)} 
               className="hover:text-slate-900 transition cursor-pointer hidden md:block"
@@ -608,36 +608,36 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
               <X className="w-5 h-5" />
             </button>
             <div className="text-center mb-6">
-              <h3 className="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight">{t('pricing.title', 'EditEverything Pricing & Plans')}</h3>
-              <p className="text-sm text-slate-500 mt-1.5">{t('pricing.subtitle', 'Free for documents up to 200 pages or 50 MB and 3 tasks per hour.')}</p>
+              <h3 className="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight">{t('pricing.title', 'EditEverything Plans')}</h3>
+              <p className="text-sm text-slate-500 mt-1.5">{t('pricing.subtitle', '100% free browser suite with zero uploads — recommended up to 200 pages per PDF.')}</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-5 sm:p-6 rounded-2xl border-2 border-cyan-400 bg-cyan-50/40 text-center flex flex-col justify-between">
                 <div>
                   <span className="text-xs font-bold text-cyan-700 uppercase tracking-wider px-2.5 py-0.5 bg-cyan-100 rounded-full">{t('pricing.freeWeb', 'Free Web')}</span>
                   <div className="text-3xl sm:text-4xl font-black text-slate-800 my-3">$0</div>
-                  <p className="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">{t('pricing.freeDesc', 'Unlimited free access to all 40+ client-side tools with complete privacy.')}</p>
+                  <p className="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">{t('pricing.freeDesc', 'Full free access to all 26 client-side PDF & image tools directly in your browser.')}</p>
                 </div>
                 <button 
                   onClick={() => setShowPricingModal(false)} 
                   className="w-full py-2.5 bg-gradient-to-r from-[#00bed6] to-[#0891b2] text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-md shadow-cyan-500/20 active:scale-95 cursor-pointer"
                 >
-                  {t('pricing.currentPlan', 'Current Plan')}
+                  {t('pricing.currentPlan', 'Active — Free Forever')}
                 </button>
               </div>
 
               <div className="p-5 sm:p-6 rounded-2xl border border-slate-200 bg-slate-50/80 text-center flex flex-col justify-between">
                 <div>
-                  <span className="text-xs font-bold text-sky-700 uppercase tracking-wider px-2.5 py-0.5 bg-sky-100 rounded-full">{t('pricing.proDesktop', 'Pro Desktop + Web')}</span>
-                  <div className="text-3xl sm:text-4xl font-black text-slate-800 my-3">$7.50<span className="text-xs text-slate-500 font-semibold">/mo</span></div>
-                  <p className="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">{t('pricing.proDesc', 'Unlimited document size, batch tasks, and offline desktop access.')}</p>
+                  <span className="text-xs font-bold text-sky-700 uppercase tracking-wider px-2.5 py-0.5 bg-sky-100 rounded-full">{t('pricing.proDesktop', 'Offline Desktop')}</span>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-800 my-3">Coming Soon</div>
+                  <p className="text-xs sm:text-sm text-slate-600 mb-5 leading-relaxed">{t('pricing.proDesc', 'Dedicated Windows/macOS offline batch apps are on our roadmap. All 26 web tools are free now.')}</p>
                 </div>
-                <button 
-                  onClick={() => { alert('Pro subscription activated!'); setShowPricingModal(false); }} 
-                  className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-md active:scale-95 cursor-pointer"
+                <a 
+                  href="mailto:raiprakhar0123@gmail.com?subject=EditEverything%20Desktop%20Early%20Access"
+                  className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-md active:scale-95 cursor-pointer block"
                 >
-                  {t('pricing.upgrade', 'Upgrade')}
-                </button>
+                  {t('pricing.upgrade', 'Request Early Access')}
+                </a>
               </div>
             </div>
           </div>
@@ -661,23 +661,23 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#00e5ff] via-[#00bed6] to-[#0891b2] text-white font-black text-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-cyan-500/25">
               EE
             </div>
-            <h3 className="text-2xl font-black text-slate-800 mb-2">{t('desktop.title', 'EditEverything Desktop')}</h3>
+            <h3 className="text-2xl font-black text-slate-800 mb-2">{t('desktop.title', 'EditEverything Desktop (Coming Soon)')}</h3>
             <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-              {t('nav.desktopDesc', 'Same features as the online service, and the files never leave your computer. Use all your locally installed fonts.')}
+              {t('nav.desktopDesc', 'Native Windows & macOS desktop installers are currently in development. Meanwhile, all 26 web tools already run 100% locally in your browser with zero uploads.')}
             </p>
             <div className="space-y-3">
               <button 
-                onClick={() => { alert('Downloading EditEverything Desktop for Windows (64-bit)...'); setShowDesktopModal(false); }} 
+                onClick={() => setShowDesktopModal(false)} 
                 className="w-full py-3.5 bg-gradient-to-r from-[#00bed6] to-[#0891b2] hover:from-[#00abc1] hover:to-[#0e7490] text-white font-bold text-sm sm:text-base rounded-xl transition shadow-md shadow-cyan-500/25 active:scale-95 cursor-pointer"
               >
-                {t('nav.downloadWin', 'Download for Windows (64-bit)')}
+                Use 26 Free Browser Tools Now
               </button>
-              <button 
-                onClick={() => { alert('Downloading EditEverything Desktop for macOS (Apple Silicon & Intel)...'); setShowDesktopModal(false); }} 
-                className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm rounded-xl transition active:scale-95 cursor-pointer"
+              <a 
+                href="mailto:raiprakhar0123@gmail.com?subject=EditEverything%20Desktop%20Waitlist"
+                className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm rounded-xl transition block cursor-pointer"
               >
-                {t('nav.downloadMac', 'Download for macOS (Apple Silicon & Intel)')}
-              </button>
+                Notify Me When Desktop Launches
+              </a>
             </div>
           </div>
         </div>,

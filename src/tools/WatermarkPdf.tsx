@@ -47,7 +47,7 @@ export const WatermarkPdf: React.FC<WatermarkPdfProps> = ({ onBack }) => {
         <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <Stamp className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Watermark PDF</h2>
+        <h1 className="text-3xl font-extrabold text-slate-800">Watermark PDF</h1>
         <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
           Add custom text or copyright stamps across every page of your PDF document.
         </p>

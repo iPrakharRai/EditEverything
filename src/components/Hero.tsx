@@ -102,6 +102,7 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
             ref={fileInputRef} 
             onChange={handleFileUpload} 
             accept="application/pdf,image/*" 
+            aria-label="Upload PDF or image file"
             className="hidden" 
           />
 
@@ -224,15 +225,15 @@ export const Hero: React.FC<HeroProps> = ({ onSelectTool, onLoadCustomFile }) =>
         </div>
 
         {/* Privacy Note */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-2 text-xs sm:text-sm text-slate-500 font-medium">
+        <div className="inline-flex flex-col sm:flex-row items-center justify-center gap-2 text-xs sm:text-sm text-slate-700 font-medium bg-white/90 backdrop-blur-sm border border-cyan-100 rounded-2xl sm:rounded-full px-4 py-2 shadow-xs">
           <div className="flex items-center gap-1.5">
-            <Shield className="w-4 h-4 text-cyan-500" />
+            <Shield className="w-4 h-4 text-cyan-600" />
             <span>{t('hero.filesPrivate', 'Files stay private.')}</span>
           </div>
-          <span className="hidden sm:inline">•</span>
+          <span className="hidden sm:inline text-slate-400">•</span>
           <span>{t('hero.processedLocally', 'Processed 100% locally in your browser — files never leave your device.')}</span>
-          <span className="hidden sm:inline">•</span>
-          <span>{t('hero.freeService', 'Free service for documents up to 200 pages.')}</span>
+          <span className="hidden sm:inline text-slate-400">•</span>
+          <span>{t('hero.freeService', '100% free — recommended up to 200 pages per PDF.')}</span>
         </div>
 
       </div>

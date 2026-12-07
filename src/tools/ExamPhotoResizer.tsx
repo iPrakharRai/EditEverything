@@ -169,9 +169,9 @@ export const ExamPhotoResizer: React.FC<ExamPhotoResizerProps> = ({ onBack }) =>
         <div className="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <Camera className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">
+        <h1 className="text-3xl font-extrabold text-slate-800">
           Passport, Exam Photo &amp; Signature Prep
-        </h2>
+        </h1>
         <p className="text-sm text-slate-500 mt-1 max-w-xl mx-auto">
           Resize photos &amp; signatures to exact dimensions and KB limits (20 KB, 50 KB), whiten paper backgrounds, strip EXIF data, and export printable 4&times;6 sheets locally.
         </p>

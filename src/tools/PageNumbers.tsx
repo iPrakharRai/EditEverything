@@ -41,7 +41,7 @@ export const PageNumbers: React.FC<PageNumbersProps> = ({ onBack }) => {
         <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
           <Hash className="w-6 h-6" />
         </div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Add Page Numbers to PDF</h2>
+        <h1 className="text-3xl font-extrabold text-slate-800">Add Page Numbers to PDF</h1>
         <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
           Number all pages in header or footer margins with customized formats.
         </p>

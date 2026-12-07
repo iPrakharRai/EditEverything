@@ -96,7 +96,7 @@
           </h1>
           <p class="desc">
             This XML sitemap is generated for search engines (Google, Bing).
-            Canonical Website: <a href="https://editeverything.online/">https://editeverything.online/</a>
+            Canonical Website: <a href="https://www.editeverything.online/">https://www.editeverything.online/</a>
           </p>
           <table>
             <thead>
