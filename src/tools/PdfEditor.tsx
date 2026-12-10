@@ -86,10 +86,15 @@ interface ExistingTextLine {
   originalText: string;
   text: string;
   fontSize: number;
+  originalFontSize?: number;
   color?: string;
+  originalColor?: string;
   fontFamily?: string;
+  originalFontFamily?: string;
   isBold?: boolean;
+  originalIsBold?: boolean;
   isItalic?: boolean;
+  originalIsItalic?: boolean;
   isEdited?: boolean;
   isDeleted?: boolean;
   bgColor?: string;
@@ -149,6 +154,22 @@ function isColorDark(colorStr?: string): boolean {
   return false;
 }
 
+function resolveCssFontFamily(family?: string): string {
+  const f = (family || 'Helvetica').toLowerCase();
+  if (f.includes('times')) return '"Times New Roman", Times, serif';
+  if (f.includes('georgia')) return 'Georgia, serif';
+  if (f.includes('courier') || f.includes('mono')) return '"Courier New", Courier, monospace';
+  if (f.includes('system')) return 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  return 'Arial, Helvetica, sans-serif';
+}
+
+function computeFitZoom(docWidth: number): number {
+  if (!docWidth || typeof window === 'undefined') return 100;
+  const horizontalPadding = window.innerWidth < 640 ? 20 : 48;
+  const maxTargetW = Math.min(960, Math.max(240, window.innerWidth - horizontalPadding));
+  return Math.min(100, Math.max(10, Math.floor((maxTargetW / docWidth) * 100)));
+}
+
 // --------------------------------------------------------------------------
 // FLOATING CONTEXTUAL FORMATTING TOOLBAR PILL (MATCHING EDITEVERYTHING SCREENSHOT)
 // [ B | I | T↕ ▾ | Aa ▾ | 🎨 ▾ | 🔗 | ✥ | ⧉ | 🗑️ ]
@@ -183,7 +204,7 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
         ...(flipBelow ? { top: 'calc(100% + 6px)' } : { bottom: 'calc(100% + 6px)' }),
         ...(alignRight ? { right: 0 } : { left: 0 }),
       }}
-      className="floating-toolbar bg-white border border-[#3894e6] rounded-md shadow-md flex items-center divide-x divide-sky-200 text-sky-600 h-9 text-xs sm:text-sm select-none z-50 whitespace-nowrap animate-in fade-in duration-100"
+      className="floating-toolbar bg-white border border-[#3894e6] rounded-md shadow-md flex items-center divide-x divide-sky-200 text-sky-600 h-9 text-xs sm:text-sm select-none z-50 whitespace-nowrap max-w-[min(420px,calc(100vw-48px))] overflow-x-auto no-scrollbar animate-in fade-in duration-100"
     >
       {/* 1. Bold B */}
       <button
@@ -424,6 +445,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
   }, [totalPages]);
   const [pageDimensions, setPageDimensions] = useState<{ width: number; height: number }>({ width: 595.28, height: 841.89 });
   const [zoom, setZoom] = useState(100);
+  const hasAutoFitFileRef = useRef<string | null>(null);
   const [activeTool, setActiveTool] = useState<'text' | 'links' | 'forms' | 'images' | 'sign' | 'whiteout' | 'annotate' | 'shapes'>('text');
   
   // Specific tool options
@@ -684,30 +706,172 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
     }
   };
 
-  // Samples dominant text stroke color
+  // Samples background color, highest-contrast foreground ink color, exact ink vertical bounds,
+  // and pixel stroke boldness from the rendered canvas for a text bounding box.
+  const parseRgbString = (rgbStr: string): [number, number, number] => {
+    const m = rgbStr.match(/\d+/g);
+    if (m && m.length >= 3) {
+      return [parseInt(m[0], 10), parseInt(m[1], 10), parseInt(m[2], 10)];
+    }
+    return [255, 255, 255];
+  };
+
   const sampleTextColor = (
     ctx: CanvasRenderingContext2D,
     x: number,
     y: number,
     w: number,
-    h: number
+    h: number,
+    bgColorStr?: string
   ): string => {
     try {
-      const data = ctx.getImageData(Math.floor(x), Math.floor(y), Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h))).data;
-      let darkest = 255;
-      let bestR = 20, bestG = 20, bestB = 20;
-      for (let i = 0; i < data.length; i += 16) {
-        const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-        if (lum < darkest && data[i + 3] > 128) {
-          darkest = lum;
+      const rx = Math.max(0, Math.floor(x));
+      const ry = Math.max(0, Math.floor(y));
+      const rw = Math.max(1, Math.floor(w));
+      const rh = Math.max(1, Math.floor(h));
+      const data = ctx.getImageData(rx, ry, rw, rh).data;
+      const [bgR, bgG, bgB] = parseRgbString(bgColorStr || '#ffffff');
+      const isHex = bgColorStr?.startsWith('#');
+      const refR = isHex && bgColorStr === '#000000' ? 0 : bgR;
+      const refG = isHex && bgColorStr === '#000000' ? 0 : bgG;
+      const refB = isHex && bgColorStr === '#000000' ? 0 : bgB;
+
+      let bestDist = 0;
+      let bestR = 20;
+      let bestG = 20;
+      let bestB = 20;
+
+      for (let i = 0; i < data.length; i += 8) {
+        if (data[i + 3] < 128) continue;
+        const dist =
+          Math.abs(data[i] - refR) +
+          Math.abs(data[i + 1] - refG) +
+          Math.abs(data[i + 2] - refB);
+        if (dist > bestDist) {
+          bestDist = dist;
           bestR = data[i];
           bestG = data[i + 1];
           bestB = data[i + 2];
         }
       }
-      return `rgb(${bestR}, ${bestG}, ${bestB})`;
+      return bestDist > 40 ? `rgb(${bestR}, ${bestG}, ${bestB})` : '#0f172a';
     } catch {
       return '#0f172a';
+    }
+  };
+
+  const analyzeLineVisualStyle = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    pw: number,
+    ph: number,
+    imgW: number,
+    imgH: number,
+    canvasScale: number,
+    text: string
+  ): { bgColor: string; textColor: string; isBold: boolean; isItalic: boolean; estimatedFontSize?: number } => {
+    const bgColor = sampleBackgroundColor(ctx, px, py, pw, ph, imgW, imgH);
+    const textColor = sampleTextColor(ctx, px, py, pw, ph, bgColor);
+    const fallback = { bgColor, textColor, isBold: false, isItalic: false };
+
+    try {
+      const rx = Math.max(0, Math.floor(px));
+      const ry = Math.max(0, Math.floor(py));
+      const rw = Math.min(imgW - rx, Math.max(2, Math.ceil(pw)));
+      const rh = Math.min(imgH - ry, Math.max(2, Math.ceil(ph)));
+      if (rw <= 2 || rh <= 2) return fallback;
+
+      const data = ctx.getImageData(rx, ry, rw, rh).data;
+      const [bgR, bgG, bgB] = parseRgbString(bgColor);
+      const [fgR, fgG, fgB] = parseRgbString(textColor);
+      const bgToFgDist = Math.abs(fgR - bgR) + Math.abs(fgG - bgG) + Math.abs(fgB - bgB);
+      const threshold = Math.max(55, bgToFgDist * 0.35);
+
+      let minY = rh;
+      let maxY = 0;
+      const runLengths: number[] = [];
+      let topSumX = 0;
+      let topCount = 0;
+      let botSumX = 0;
+      let botCount = 0;
+
+      for (let row = 0; row < rh; row++) {
+        let run = 0;
+        let rowHasInk = false;
+        for (let col = 0; col < rw; col++) {
+          const idx = (row * rw + col) * 4;
+          const dist =
+            Math.abs(data[idx] - bgR) +
+            Math.abs(data[idx + 1] - bgG) +
+            Math.abs(data[idx + 2] - bgB);
+          const isInk = data[idx + 3] > 128 && dist >= threshold;
+          if (isInk) {
+            rowHasInk = true;
+            run++;
+          } else if (run > 0) {
+            if (run <= rh * 0.42) runLengths.push(run);
+            run = 0;
+          }
+        }
+        if (run > 0 && run <= rh * 0.42) {
+          runLengths.push(run);
+        }
+        if (rowHasInk) {
+          if (row < minY) minY = row;
+          if (row > maxY) maxY = row;
+        }
+      }
+
+      const inkHeight = Math.max(4, maxY - minY + 1);
+      const inkHeightUnscaled = inkHeight / Math.max(0.5, canvasScale);
+      const clean = text.trim();
+      const hasDescender = /[gjpqy,;_()[\]{}]/.test(clean);
+      const hasAscender = /[A-Z0-9bdfhklt!?$%&@#]/.test(clean);
+      const ratio = hasAscender && hasDescender ? 0.90 : hasAscender ? 0.72 : 0.54;
+      const estimatedFontSize = Math.max(8, Math.round(inkHeightUnscaled / ratio));
+
+      // Compute median stroke run length vs cap height to distinguish Regular vs Bold accurately
+      let isBold = false;
+      if (runLengths.length >= 6) {
+        runLengths.sort((a, b) => a - b);
+        const p65 = runLengths[Math.floor(runLengths.length * 0.65)];
+        const strokeRatio = p65 / Math.max(8, estimatedFontSize * canvasScale);
+        isBold = strokeRatio >= 0.132;
+      }
+
+      // Check subtle slant for italic when upright letters lean noticeably right across top vs bottom slice
+      const upperEnd = minY + Math.floor(inkHeight * 0.35);
+      const lowerStart = minY + Math.floor(inkHeight * 0.65);
+      for (let row = minY; row <= maxY; row++) {
+        for (let col = 0; col < rw; col++) {
+          const idx = (row * rw + col) * 4;
+          const dist =
+            Math.abs(data[idx] - bgR) +
+            Math.abs(data[idx + 1] - bgG) +
+            Math.abs(data[idx + 2] - bgB);
+          if (data[idx + 3] > 128 && dist >= threshold) {
+            if (row <= upperEnd) {
+              topSumX += col;
+              topCount++;
+            } else if (row >= lowerStart) {
+              botSumX += col;
+              botCount++;
+            }
+          }
+        }
+      }
+      // Single-line horizontal skew only reliable on short single-word items; keep conservative
+      const isItalic =
+        clean.length >= 3 &&
+        clean.length <= 18 &&
+        topCount > 12 &&
+        botCount > 12 &&
+        (topSumX / topCount - botSumX / botCount) / Math.max(1, inkHeight) > 0.16;
+
+      return { bgColor, textColor, isBold, isItalic, estimatedFontSize };
+    } catch {
+      return fallback;
     }
   };
 
@@ -773,6 +937,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         extracted.push(...(res.data as any).lines);
       }
 
+      const canvasScale = canvas.width / Math.max(1, unscaledW);
       const ocrLines: ExistingTextLine[] = [];
       extracted.forEach((l: any, idx: number) => {
         const clean = (l.text || '').replace(/[\r\n]+/g, ' ').trim();
@@ -784,10 +949,28 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         const y1 = l.bbox.y1 * scaleY;
         const domWidth = Math.max(20, x1 - x0);
         const domHeight = Math.max(14, y1 - y0);
-        const fontSize = Math.max(12, Math.round(domHeight * 0.78));
 
-        const bg = ctx ? sampleBackgroundColor(ctx, l.bbox.x0, l.bbox.y0, l.bbox.x1 - l.bbox.x0, l.bbox.y1 - l.bbox.y0, canvas.width, canvas.height) : '#ffffff';
-        const fg = ctx ? sampleTextColor(ctx, l.bbox.x0, l.bbox.y0, l.bbox.x1 - l.bbox.x0, l.bbox.y1 - l.bbox.y0) : '#0f172a';
+        const visual = ctx
+          ? analyzeLineVisualStyle(
+              ctx,
+              l.bbox.x0,
+              l.bbox.y0,
+              l.bbox.x1 - l.bbox.x0,
+              l.bbox.y1 - l.bbox.y0,
+              canvas.width,
+              canvas.height,
+              canvasScale,
+              clean
+            )
+          : { bgColor: '#ffffff', textColor: '#0f172a', isBold: false, isItalic: false, estimatedFontSize: undefined };
+
+        const fallbackSize = Math.max(10, Math.round(domHeight * 0.80));
+        const detectedFontSize = visual.estimatedFontSize
+          ? Math.max(8, Math.min(Math.round(domHeight * 1.4), visual.estimatedFontSize))
+          : fallbackSize;
+        const detectedBold = Boolean((l.words?.[0]?.is_bold) || visual.isBold);
+        const detectedItalic = Boolean((l.words?.[0]?.is_italic) || visual.isItalic);
+        const detectedFamily = 'Helvetica';
 
         const pdfX = x0;
         const pdfY = unscaledH - y1;
@@ -814,12 +997,17 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           heightPercent: (domHeight / unscaledH) * 100,
           originalText: clean,
           text: clean,
-          fontSize,
-          fontFamily: 'Arial, Helvetica, sans-serif',
-          color: fg,
-          bgColor: bg,
-          isBold: fontSize >= 24 || (l.words?.[0]?.is_bold ?? false),
-          isItalic: false,
+          fontSize: detectedFontSize,
+          originalFontSize: detectedFontSize,
+          fontFamily: detectedFamily,
+          originalFontFamily: detectedFamily,
+          color: visual.textColor,
+          originalColor: visual.textColor,
+          bgColor: visual.bgColor,
+          isBold: detectedBold,
+          originalIsBold: detectedBold,
+          isItalic: detectedItalic,
+          originalIsItalic: detectedItalic,
           isEdited: false,
           isDeleted: false,
         });
@@ -855,10 +1043,17 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
     const loadPdf = async () => {
       try {
         let fileBytes = file.bytes;
-        const isImg = isImageEditorMode ||
-          file.name.match(/\.(png|jpe?g|webp|bmp|gif)$/i) ||
-          (file.bytes[0] === 0x89 && file.bytes[1] === 0x50) ||
-          (file.bytes[0] === 0xFF && file.bytes[1] === 0xD8);
+        const isPdfMagic =
+          file.bytes[0] === 0x25 &&
+          file.bytes[1] === 0x50 &&
+          file.bytes[2] === 0x44 &&
+          file.bytes[3] === 0x46;
+        const isImg =
+          !isPdfMagic &&
+          (isImageEditorMode ||
+            Boolean(file.name.match(/\.(png|jpe?g|webp|bmp|gif)$/i)) ||
+            (file.bytes[0] === 0x89 && file.bytes[1] === 0x50) ||
+            (file.bytes[0] === 0xFF && file.bytes[1] === 0xD8));
 
         if (isImg) {
           setIsOriginalImageFile(true);
@@ -902,6 +1097,11 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             const { width, height } = firstPage.getSize();
             if (width && height) {
               setPageDimensions({ width, height });
+              const fileKey = `${file.name}_${file.bytes.length}`;
+              if (hasAutoFitFileRef.current !== fileKey) {
+                hasAutoFitFileRef.current = fileKey;
+                setZoom(computeFitZoom(width));
+              }
             }
           }
         } catch (libErr) {
@@ -947,9 +1147,17 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         const unscaledViewport = page.getViewport({ scale: 1.0 });
         if (isMounted) {
           setPageDimensions({ width: unscaledViewport.width, height: unscaledViewport.height });
+          const fileKey = `${file.name}_${file.bytes.length}`;
+          if (hasAutoFitFileRef.current !== fileKey) {
+            hasAutoFitFileRef.current = fileKey;
+            setZoom(computeFitZoom(unscaledViewport.width));
+          }
         }
 
-        const scale = (zoom / 100) * 1.5;
+        const minRenderScale = isOriginalImageFile ? 1.0 : 1.5;
+        const desiredScale = Math.max(minRenderScale, (zoom / 100) * 1.5);
+        const maxSafeScale = Math.sqrt(12_000_000 / Math.max(1, unscaledViewport.width * unscaledViewport.height));
+        const scale = Math.min(2.5, Math.max(0.75, Math.min(desiredScale, maxSafeScale)));
         const viewport = page.getViewport({ scale });
         const canvas = bgCanvasRef.current;
         if (!canvas) return;
@@ -981,7 +1189,9 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         });
 
         const lines: ExistingTextLine[] = [];
+        const lineExplicitStyleFlags: boolean[] = [];
         let currentGroup: ExistingTextLine | null = null;
+        let currentGroupHasExplicitWeight = false;
 
         for (const it of sortedItems) {
           const tx = it.transform[4];
@@ -997,17 +1207,39 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           const itemDomHeight = itemFontSize * 1.30;
           const itemDomY = domBaseY - (itemFontSize * 0.95);
 
-          // Detect font styling from PDF font name
-          const fontLower = (it.fontName || '').toLowerCase();
-          const isFontBold = fontLower.includes('bold') || fontLower.includes('black') || fontLower.includes('heavy') || fontLower.includes('b+');
-          const isFontItalic = fontLower.includes('italic') || fontLower.includes('oblique') || fontLower.includes('i+');
-          let detectedFamily = 'Arial, Helvetica, sans-serif';
-          if (fontLower.includes('courier') || fontLower.includes('mono')) {
-            detectedFamily = 'Courier, monospace';
-          } else if (fontLower.includes('times') || fontLower.includes('serif')) {
-            detectedFamily = '"Times New Roman", Times, serif';
-          } else if (fontLower.includes('georgia')) {
-            detectedFamily = 'Georgia, serif';
+          // Detect font styling using PDF.js styles + commonObjs descriptor (instead of obfuscated g_d0_f1 ID alone)
+          let fontObj: any = null;
+          try {
+            if (it.fontName && (page as any).commonObjs?.has?.(it.fontName)) {
+              fontObj = (page as any).commonObjs.get(it.fontName);
+            }
+          } catch {}
+          const styleObj = (textContent as any).styles?.[it.fontName] || {};
+          const descriptor = `${it.fontName || ''} ${fontObj?.name || ''} ${styleObj.fontFamily || ''}`.toLowerCase();
+          const hasExplicitWeight = /bold|black|heavy|semibold|demi|regular|normal|medium|light|roman/.test(descriptor) || typeof fontObj?.bold === 'boolean';
+          const isFontBold =
+            descriptor.includes('bold') ||
+            descriptor.includes('black') ||
+            descriptor.includes('heavy') ||
+            descriptor.includes('semibold') ||
+            descriptor.includes('demi') ||
+            Boolean(fontObj?.bold);
+          const isFontItalic =
+            descriptor.includes('italic') ||
+            descriptor.includes('oblique') ||
+            Boolean(fontObj?.italic);
+          let detectedFamily = 'Helvetica';
+          if (descriptor.includes('courier') || descriptor.includes('mono') || descriptor.includes('consolas')) {
+            detectedFamily = 'Courier';
+          } else if (descriptor.includes('georgia')) {
+            detectedFamily = 'Georgia';
+          } else if (
+            descriptor.includes('times') ||
+            descriptor.includes('garamond') ||
+            descriptor.includes('cambria') ||
+            (descriptor.includes('serif') && !descriptor.includes('sans-serif'))
+          ) {
+            detectedFamily = 'Times';
           }
 
           // Check if item belongs to the same horizontal line
@@ -1029,14 +1261,23 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             currentGroup.domHeight = Math.max(currentGroup.domHeight, itemDomHeight);
             currentGroup.originalHeight = currentGroup.domHeight;
             currentGroup.heightPercent = (currentGroup.domHeight / unscaledViewport.height) * 100;
-            if (isFontBold) currentGroup.isBold = true;
-            if (isFontItalic) currentGroup.isItalic = true;
+            if (isFontBold) {
+              currentGroup.isBold = true;
+              currentGroup.originalIsBold = true;
+            }
+            if (isFontItalic) {
+              currentGroup.isItalic = true;
+              currentGroup.originalIsItalic = true;
+            }
+            if (hasExplicitWeight) currentGroupHasExplicitWeight = true;
           } else {
             if (currentGroup && currentGroup.text.trim()) {
               lines.push(currentGroup);
+              lineExplicitStyleFlags.push(currentGroupHasExplicitWeight);
             }
 
             const initDomWidth = Math.max(itemDomWidth, 10);
+            currentGroupHasExplicitWeight = hasExplicitWeight;
             currentGroup = {
               id: `line_${currentPage}_${lines.length}_${Math.round(tx)}_${Math.round(ty)}`,
               pageNumber: currentPage,
@@ -1060,10 +1301,15 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               originalText: str,
               text: str,
               fontSize: itemFontSize,
+              originalFontSize: itemFontSize,
               color: '#000000',
+              originalColor: '#000000',
               fontFamily: detectedFamily,
+              originalFontFamily: detectedFamily,
               isBold: isFontBold,
+              originalIsBold: isFontBold,
               isItalic: isFontItalic,
+              originalIsItalic: isFontItalic,
               isEdited: false,
               isDeleted: false,
             };
@@ -1071,6 +1317,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         }
         if (currentGroup && currentGroup.text.trim()) {
           lines.push(currentGroup);
+          lineExplicitStyleFlags.push(currentGroupHasExplicitWeight);
         }
 
         // Auto OCR for scanned pages or images with 0 text stream items
@@ -1079,16 +1326,34 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           try {
             const ocrLines = await runOcrOnCanvas(canvas, unscaledViewport.width, unscaledViewport.height, currentPage);
             lines.push(...ocrLines);
+            ocrLines.forEach(() => lineExplicitStyleFlags.push(true));
           } catch (ocrErr) {
             console.warn('Auto OCR error on page render:', ocrErr);
           }
         }
 
-        // Sample background color and contrast text color from canvas for lines if not already set
-        lines.forEach(l => {
+        // Sample true background color, ink color, and stroke-weight fallback from rendered canvas
+        lines.forEach((l, lineIdx) => {
           if (!l.bgColor) {
             try {
-              l.bgColor = sampleBackgroundColor(ctx, l.domX * scale, l.domY * scale, l.domWidth * scale, l.domHeight * scale, canvas.width, canvas.height);
+              const visual = analyzeLineVisualStyle(
+                ctx,
+                l.domX * scale,
+                l.domY * scale,
+                l.domWidth * scale,
+                l.domHeight * scale,
+                canvas.width,
+                canvas.height,
+                scale,
+                l.text
+              );
+              l.bgColor = visual.bgColor;
+              l.color = visual.textColor;
+              l.originalColor = visual.textColor;
+              if (!lineExplicitStyleFlags[lineIdx] && visual.isBold) {
+                l.isBold = true;
+                l.originalIsBold = true;
+              }
             } catch (e) {
               l.bgColor = '#ffffff';
             }
@@ -1775,7 +2040,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               const fStyle = line.isItalic ? 'italic ' : '';
               const fWeight = line.isBold ? 'bold ' : '';
               const fSize = Math.round(line.fontSize * canvasScale);
-              eCtx.font = `${fStyle}${fWeight}${fSize}px ${line.fontFamily || 'Arial, sans-serif'}`;
+              eCtx.font = `${fStyle}${fWeight}${fSize}px ${resolveCssFontFamily(line.fontFamily)}`;
               eCtx.textBaseline = 'top';
               eCtx.fillText(line.text, drawX, drawY);
             }
@@ -1790,7 +2055,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               const fStyle = el.isItalic ? 'italic ' : '';
               const fWeight = el.isBold ? 'bold ' : '';
               const fSize = Math.round((el.fontSize || 16) * canvasScale);
-              eCtx.font = `${fStyle}${fWeight}${fSize}px ${el.fontFamily || 'Arial, sans-serif'}`;
+              eCtx.font = `${fStyle}${fWeight}${fSize}px ${resolveCssFontFamily(el.fontFamily)}`;
               eCtx.textBaseline = 'top';
               eCtx.fillText(el.text, elX, elY);
             }
@@ -2803,16 +3068,25 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             
             <button 
               type="button"
-              onClick={() => setZoom(z => Math.max(50, z - 15))} 
+              onClick={() => setZoom(z => Math.max(10, z <= 50 ? z - 10 : z - 15))} 
               className="p-1.5 text-[#1c8ee7] hover:bg-[#eaf5fc] transition cursor-pointer" 
               title="Zoom out"
             >
               <ZoomOut className="w-4 h-4 text-[#1c8ee7]" />
             </button>
 
+            <button
+              type="button"
+              onClick={() => setZoom(computeFitZoom(pageDimensions.width))}
+              className="px-2 py-1 text-[11px] font-bold text-[#1c8ee7] hover:bg-[#eaf5fc] transition cursor-pointer tabular-nums"
+              title="Fit page to screen width"
+            >
+              {zoom}%
+            </button>
+
             <button 
               type="button"
-              onClick={() => setZoom(z => Math.min(200, z + 15))} 
+              onClick={() => setZoom(z => Math.min(250, z < 50 ? z + 10 : z + 15))} 
               className="p-1.5 text-[#1c8ee7] hover:bg-[#eaf5fc] transition cursor-pointer" 
               title="Zoom in"
             >
@@ -2900,7 +3174,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         )}
 
         {/* 4. MAIN DOCUMENT CANVAS & INTERACTIVE EXISTING TEXT EDITING */}
-      <div className="w-full flex justify-center px-4 overflow-x-auto custom-scrollbar">
+      <div className="w-full px-2 sm:px-4 overflow-x-auto custom-scrollbar">
         <div
           ref={pageContainerRef}
           onClick={handlePageClick}
@@ -2908,7 +3182,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             width: `${(pageDimensions.width * zoom) / 100}px`,
             minHeight: `${(pageDimensions.height * zoom) / 100}px`,
           }}
-          className="relative bg-white shadow-2xl rounded-sm border border-slate-300 select-none transition-all shrink-0 cursor-text my-2 overflow-hidden"
+          className="relative mx-auto bg-white shadow-2xl rounded-sm border border-slate-300 select-none transition-all shrink-0 cursor-text my-2 overflow-visible"
         >
           {/* Background PDF.js Canvas Rendering the Real Document */}
           <canvas ref={bgCanvasRef} className="block pointer-events-none w-full h-full" />
@@ -3071,7 +3345,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                         minWidth: `${(line.domWidth * zoom) / 100}px`,
                         height: `${(line.domHeight * zoom) / 100}px`,
                       }}
-                      className="px-1 rounded-xs flex items-center shadow-xs cursor-move"
+                      className="rounded-xs flex items-center shadow-xs cursor-move"
                     >
                       <input
                         type="text"
@@ -3092,13 +3366,23 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                         onBlur={() => {
                           setExistingLines(prev => prev.map(l => {
                             if (l.id !== line.id) return l;
-                            const changed = l.text.trim() !== l.originalText.trim() || l.leftPercent !== ((l.domX / pageDimensions.width) * 100) || l.isBold || l.isItalic;
+                            const origLeft = (l.domX / pageDimensions.width) * 100;
+                            const origTop = (l.domY / pageDimensions.height) * 100;
+                            const changed =
+                              l.text.trim() !== l.originalText.trim() ||
+                              Math.abs(l.leftPercent - origLeft) > 0.05 ||
+                              Math.abs(l.topPercent - origTop) > 0.05 ||
+                              Boolean(l.isBold) !== Boolean(l.originalIsBold) ||
+                              Boolean(l.isItalic) !== Boolean(l.originalIsItalic) ||
+                              l.fontSize !== (l.originalFontSize ?? l.fontSize) ||
+                              (l.fontFamily || 'Helvetica') !== (l.originalFontFamily || 'Helvetica') ||
+                              (l.color || '') !== (l.originalColor || '');
                             return { ...l, isEdited: changed };
                           }));
                         }}
                         style={{
                           fontSize: `${(line.fontSize * zoom) / 100}px`,
-                          fontFamily: line.fontFamily || 'Arial, Helvetica, sans-serif',
+                          fontFamily: resolveCssFontFamily(line.fontFamily),
                           color: effectiveTextColor,
                           fontWeight: line.isBold ? 'bold' : 'normal',
                           fontStyle: line.isItalic ? 'italic' : 'normal',
@@ -3108,7 +3392,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                           height: '100%',
                           lineHeight: `${(line.domHeight * zoom) / 100}px`,
                         }}
-                        className="bg-transparent border-0 outline-none leading-none p-0 m-0 cursor-text font-normal"
+                        className="bg-transparent border-0 outline-none leading-none p-0 m-0 cursor-text"
                         autoFocus
                       />
                     </div>
@@ -3127,13 +3411,13 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                       minWidth: `${(line.domWidth * zoom) / 100}px`,
                       height: `${(line.domHeight * zoom) / 100}px`,
                     }}
-                    className="px-1 rounded-xs flex items-center cursor-text hover:shadow-xs"
+                    className="rounded-xs flex items-center cursor-text hover:shadow-xs"
                     title="Click to edit"
                   >
                     <span
                       style={{
                         fontSize: `${(line.fontSize * zoom) / 100}px`,
-                        fontFamily: line.fontFamily || 'Arial, Helvetica, sans-serif',
+                        fontFamily: resolveCssFontFamily(line.fontFamily),
                         color: effectiveTextColor,
                         fontWeight: line.isBold ? 'bold' : 'normal',
                         fontStyle: line.isItalic ? 'italic' : 'normal',
@@ -3143,7 +3427,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                         display: 'inline-flex',
                         alignItems: 'center',
                       }}
-                      className="leading-none whitespace-pre font-normal select-none p-0 m-0"
+                      className="leading-none whitespace-pre select-none p-0 m-0"
                     >
                       {line.text}
                     </span>
@@ -3263,7 +3547,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                         }}
                         style={{
                           fontSize: `${((el.fontSize || 14) * zoom) / 100}px`,
-                          fontFamily: el.fontFamily,
+                          fontFamily: resolveCssFontFamily(el.fontFamily),
                           color: el.color,
                           fontWeight: el.isBold ? 'bold' : 'normal',
                           fontStyle: el.isItalic ? 'italic' : 'normal',

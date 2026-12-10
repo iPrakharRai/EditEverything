@@ -1132,10 +1132,40 @@ export async function applyPdfEditorChanges(
   editedExistingTexts: EditedExistingText[] = []
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.load(pdfBuffer);
-  const fontHelvetica = await pdf.embedFont(StandardFonts.Helvetica);
-  const fontHelveticaBold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const fontCourier = await pdf.embedFont(StandardFonts.Courier);
-  const fontTimes = await pdf.embedFont(StandardFonts.TimesRoman);
+  const fonts = {
+    helvetica: await pdf.embedFont(StandardFonts.Helvetica),
+    helveticaBold: await pdf.embedFont(StandardFonts.HelveticaBold),
+    helveticaOblique: await pdf.embedFont(StandardFonts.HelveticaOblique),
+    helveticaBoldOblique: await pdf.embedFont(StandardFonts.HelveticaBoldOblique),
+    times: await pdf.embedFont(StandardFonts.TimesRoman),
+    timesBold: await pdf.embedFont(StandardFonts.TimesRomanBold),
+    timesItalic: await pdf.embedFont(StandardFonts.TimesRomanItalic),
+    timesBoldItalic: await pdf.embedFont(StandardFonts.TimesRomanBoldItalic),
+    courier: await pdf.embedFont(StandardFonts.Courier),
+    courierBold: await pdf.embedFont(StandardFonts.CourierBold),
+    courierOblique: await pdf.embedFont(StandardFonts.CourierOblique),
+    courierBoldOblique: await pdf.embedFont(StandardFonts.CourierBoldOblique),
+  };
+
+  const pickStandardFont = (family?: string, isBold?: boolean, isItalic?: boolean) => {
+    const f = (family || 'Helvetica').toLowerCase();
+    if (f.includes('courier') || f.includes('mono')) {
+      if (isBold && isItalic) return fonts.courierBoldOblique;
+      if (isBold) return fonts.courierBold;
+      if (isItalic) return fonts.courierOblique;
+      return fonts.courier;
+    }
+    if (f.includes('times') || f.includes('georgia') || f.includes('serif')) {
+      if (isBold && isItalic) return fonts.timesBoldItalic;
+      if (isBold) return fonts.timesBold;
+      if (isItalic) return fonts.timesItalic;
+      return fonts.times;
+    }
+    if (isBold && isItalic) return fonts.helveticaBoldOblique;
+    if (isBold) return fonts.helveticaBold;
+    if (isItalic) return fonts.helveticaOblique;
+    return fonts.helvetica;
+  };
 
   // 1. Apply edits to existing PDF text lines (whiteout old text and redraw modified text)
   for (const item of editedExistingTexts) {
@@ -1161,10 +1191,7 @@ export async function applyPdfEditorChanges(
 
     // If new text is not empty, draw updated text at target coordinates
     if (item.text.trim()) {
-      let chosenFont = fontHelvetica;
-      if (item.fontFamily === 'Courier') chosenFont = fontCourier;
-      else if (item.fontFamily === 'Times') chosenFont = fontTimes;
-      else if (item.isBold) chosenFont = fontHelveticaBold;
+      const chosenFont = pickStandardFont(item.fontFamily, item.isBold, item.isItalic);
 
       const c = hexToRgb(item.color || '#000000');
       await drawTextSafely(pdf, page, item.text, {
@@ -1193,10 +1220,7 @@ export async function applyPdfEditorChanges(
     const pdfY = height - ((el.y / 100) * height);
 
     if (el.type === 'text' && el.text) {
-      let chosenFont = fontHelvetica;
-      if (el.fontFamily === 'Courier') chosenFont = fontCourier;
-      else if (el.fontFamily === 'Times') chosenFont = fontTimes;
-      else if (el.isBold) chosenFont = fontHelveticaBold;
+      const chosenFont = pickStandardFont(el.fontFamily, el.isBold, el.isItalic);
 
       const c = hexToRgb(el.color || '#000000');
       await drawTextSafely(pdf, page, el.text, {
@@ -1346,7 +1370,7 @@ export async function applyPdfEditorChanges(
           x: pdfX + 2,
           y: pdfY - size + 2,
           size: 14,
-          font: fontHelveticaBold,
+          font: fonts.helveticaBold,
           color: rgb(0.1, 0.6, 0.2),
         });
       }
