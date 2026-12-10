@@ -649,6 +649,16 @@ function buildSemanticToolHtml(toolId, meta) {
           <p class="text-slate-700 text-sm leading-relaxed mb-4">
             ${meta.detail || ''}
           </p>
+          ${toolId === 'invert-pdf' ? `
+          <figure class="my-6">
+            <img src="/demos/invert-pdf-demo.webp" alt="Before and after example showing dark black lecture PDF slides converted to crisp printable white background using EditEverything Invert PDF" width="960" height="480" loading="lazy" class="w-full h-auto rounded-xl border border-slate-200" />
+            <figcaption class="text-xs text-slate-500 mt-2 text-center">Before vs. After: Dark-mode slides inverted to clean white printable paper while keeping diagrams clear.</figcaption>
+          </figure>` : ''}
+          ${toolId === 'exam-photo-resizer' ? `
+          <figure class="my-6">
+            <img src="/demos/exam-photo-demo.webp" alt="Before and after example showing dark paper signature cleaned to crisp pure white and compressed under 20 KB for exam portals" width="960" height="480" loading="lazy" class="w-full h-auto rounded-xl border border-slate-200" />
+            <figcaption class="text-xs text-slate-500 mt-2 text-center">Signature &amp; Photo Prep: Clean gray phone-camera shadows to pure white and hit strict &lt;20 KB / &lt;50 KB portal limits.</figcaption>
+          </figure>` : ''}
           <p class="text-slate-600 text-sm leading-relaxed mb-6">
             EditEverything runs directly inside your web browser using WebAssembly and HTML5 Canvas. Uploaded files and passwords are never transmitted to remote servers, and you can inspect this anytime via your browser Network tab (<a href="/privacy-security" class="text-cyan-700 font-semibold underline">Zero-Upload Privacy Proof</a>) or learn more on <a href="/about" class="text-cyan-700 font-semibold underline">About EditEverything</a>.
           </p>

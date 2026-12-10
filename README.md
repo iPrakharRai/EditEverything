@@ -13,9 +13,13 @@
 
 ## ✨ Overview
 
-**EditEverything** is an intuitive, privacy-first web application designed to handle all your PDF and Image editing needs directly inside your browser. No files are ever uploaded to external servers—all optical character recognition (OCR), text editing, page manipulation, document signing, and rendering happen 100% client-side with zero data tracking.
+**EditEverything** ([https://www.editeverything.online/](https://www.editeverything.online/)) is a privacy-first web suite featuring **26 free PDF and image tools** running directly inside your browser via WebAssembly and HTML5 Canvas. Uploaded files, signatures, exam photos, and passwords never leave your device—you can verify zero file uploads directly in Chrome DevTools (`F12 -> Network`) or Airplane Mode.
 
-Designed with a modern electric cyan-and-teal aesthetic, intuitive floating bubble toolbars, and a subtle animated flowing water backdrop, EditEverything provides a desktop-class editing experience on the web.
+### Standout Tools
+- **[Passport & Exam Photo Prep](https://www.editeverything.online/exam-photo-resizer):** Shrink portrait photos & handwritten signatures under strict 20 KB / 50 KB portal caps, whiten paper shadows, strip EXIF/GPS metadata, and generate printable 4×6 sheets.
+- **[Invert & Clean Dark PDF](https://www.editeverything.online/invert-pdf):** Turn dark-mode or black-background lecture slides crisp printable white while keeping embedded photos in natural color.
+- **[In-Place Image Text Editor (OCR)](https://www.editeverything.online/image-text-editor):** Detect text, font styling, and background colors inside JPG/PNG screenshots using client-side Tesseract.js OCR and edit directly.
+- **[Full PDF Toolkit](https://www.editeverything.online/):** Edit PDF text, fill & sign, merge, split, compress, crop, rotate, watermark, page numbers, headers/footers, Bates numbering, protect/unlock, flatten, grayscale, resize, metadata editor, whiteout/redact, and PDF ↔ JPG/Text/OCR.
 
 ---
 
@@ -85,7 +89,8 @@ EditEverything/
 │   │   ├── Hero.tsx            # Main header and quick-action hub
 │   │   ├── HowToGuide.tsx      # Step-by-step guides for PDF & image tools
 │   │   ├── Navbar.tsx          # Top navigation with dropdowns and modal portals
-│   │   ├── ToolGrid.tsx        # Categorized grid of all 40+ PDF/image tools
+│   │   ├── ToolGrid.tsx        # Categorized grid of all 26 free PDF/image tools
+│   │   ├── ToolSeoDetails.tsx  # Persistent post-hydration SEO guide, spec tables & FAQs
 │   │   └── WaterBackground.tsx # Refractive flowing water and bubble animations
 │   ├── data/
 │   │   └── tools.ts            # Tool definitions, categories, and route metadata
@@ -181,9 +186,9 @@ If you run external Python batch processing scripts or offline OCR utilities loc
 
 ## 🔒 Privacy & Security
 
-- **Zero Cloud Uploads**: Documents and images are processed strictly in client memory using Web Workers and WebAssembly.
-- **No Third-Party Analytics / Tracking**: Your sensitive files, financial records, and confidential contracts never leave your machine.
-- **Client-Side Sandbox**: Built to ensure that refreshing or closing the tab immediately clears in-memory document buffers.
+- **Zero File Uploads**: Documents, signatures, IDs, and images are processed strictly in local browser memory using WebAssembly (`PDF.js`, `pdf-lib`, `Tesseract.js`) and HTML5 Canvas—zero document bytes ever leave your device ([Verification Guide](https://www.editeverything.online/privacy-security)).
+- **Transparent Telemetry**: Production pages include lightweight Google Analytics 4 (`G-L3L9B115H1`) solely for anonymous page-view and action counts—never document text, filenames, or form data.
+- **Client-Side Sandbox**: Closing or refreshing the browser tab clears in-memory document buffers immediately.
 
 ---
 

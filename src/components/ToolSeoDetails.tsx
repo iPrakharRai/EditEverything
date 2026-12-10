@@ -74,6 +74,60 @@ export const ToolSeoDetails: React.FC<ToolSeoDetailsProps> = ({ toolId, onSelect
           </div>
         </div>
 
+        {guide.demoImage && (
+          <figure className="pt-5 border-t border-slate-100">
+            <img
+              src={guide.demoImage.src}
+              alt={guide.demoImage.alt}
+              width={guide.demoImage.width}
+              height={guide.demoImage.height}
+              loading="lazy"
+              className="w-full h-auto rounded-2xl border border-slate-200 shadow-xs bg-slate-50"
+            />
+            <figcaption className="text-xs text-slate-500 mt-2 text-center">
+              {guide.demoImage.caption}
+            </figcaption>
+          </figure>
+        )}
+
+        {guide.specTable && (
+          <div className="pt-5 border-t border-slate-100 space-y-2.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              {guide.specTable.title}
+            </h3>
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead className="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                  <tr>
+                    {guide.specTable.headers.map((header) => (
+                      <th key={header} className="px-3.5 py-2.5 whitespace-nowrap">
+                        {header}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {guide.specTable.rows.map((row, rIdx) => (
+                    <tr key={rIdx} className="hover:bg-slate-50/70">
+                      {row.map((cell, cIdx) => (
+                        <td
+                          key={cIdx}
+                          className={`px-3.5 py-2.5 ${cIdx === 0 ? 'font-semibold text-slate-800' : ''}`}
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {guide.specTable.caption && (
+              <p className="text-[11px] text-slate-500">{guide.specTable.caption}</p>
+            )}
+          </div>
+        )}
+
         <div className="pt-5 border-t border-slate-100">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
             <HelpCircle className="w-3.5 h-3.5 text-cyan-600" />

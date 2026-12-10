@@ -78,18 +78,30 @@ export const InfoPage: React.FC<InfoPageProps> = ({ mode, onBack, onSelectTool }
             </ul>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-xs sm:text-sm text-slate-600">
-            <div className="flex items-center gap-2">
-              <Mail className="w-4 h-4 text-cyan-600" />
-              <span>Questions, feedback, or bug reports: <a href="mailto:raiprakhar0123@gmail.com" className="text-cyan-700 font-bold hover:underline">raiprakhar0123@gmail.com</a></span>
+          <div className="pt-4 border-t border-slate-100 space-y-3 text-xs sm:text-sm text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-cyan-600" />
+                <span>Questions, feedback, or bug reports: <a href="mailto:raiprakhar0123@gmail.com" className="text-cyan-700 font-bold hover:underline">raiprakhar0123@gmail.com</a></span>
+              </div>
+              <a
+                href="/privacy-security"
+                onClick={(e) => handleSpaNavigation(e, () => onSelectTool('privacy-security'))}
+                className="text-cyan-700 font-bold hover:underline"
+              >
+                Read Zero-Upload Privacy Verification Guide &rarr;
+              </a>
             </div>
-            <a
-              href="/privacy-security"
-              onClick={(e) => handleSpaNavigation(e, () => onSelectTool('privacy-security'))}
-              className="text-cyan-700 font-bold hover:underline"
-            >
-              Read Zero-Upload Privacy Verification Guide &rarr;
-            </a>
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="font-bold text-slate-500 uppercase tracking-wider">Verified Profiles:</span>
+              <a href="https://github.com/iPrakharRai/EditEverything" target="_blank" rel="noopener noreferrer" className="text-cyan-700 font-semibold hover:underline">GitHub Repository</a>
+              <span>&bull;</span>
+              <a href="https://www.producthunt.com/@iprakhar_rai" target="_blank" rel="noopener noreferrer" className="text-cyan-700 font-semibold hover:underline">Product Hunt</a>
+              <span>&bull;</span>
+              <a href="https://www.saashub.com/editeverything-online-alternatives" target="_blank" rel="noopener noreferrer" className="text-cyan-700 font-semibold hover:underline">SaaSHub</a>
+              <span>&bull;</span>
+              <a href="https://www.indiehackers.com/Prakhar_Rai" target="_blank" rel="noopener noreferrer" className="text-cyan-700 font-semibold hover:underline">Indie Hackers</a>
+            </div>
           </div>
         </div>
       </div>

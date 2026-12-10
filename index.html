@@ -70,7 +70,12 @@
           "@type": "Person",
           "@id": "https://www.editeverything.online/#person",
           "name": "Prakhar Rai",
-          "email": "mailto:raiprakhar0123@gmail.com"
+          "email": "mailto:raiprakhar0123@gmail.com",
+          "sameAs": [
+            "https://github.com/iPrakharRai",
+            "https://www.producthunt.com/@iprakhar_rai",
+            "https://www.indiehackers.com/Prakhar_Rai"
+          ]
         },
         {
           "@type": "Organization",
@@ -88,6 +93,12 @@
             "contactType": "customer support",
             "email": "raiprakhar0123@gmail.com"
           },
+          "sameAs": [
+            "https://github.com/iPrakharRai/EditEverything",
+            "https://www.saashub.com/editeverything-online-alternatives",
+            "https://www.indiehackers.com/Prakhar_Rai",
+            "https://www.producthunt.com/@iprakhar_rai"
+          ],
           "founder": { "@id": "https://www.editeverything.online/#person" }
         },
         {
@@ -121,6 +132,22 @@
     <noscript>
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700;800&family=Pacifico&display=swap">
     </noscript>
+    <script type="speculationrules">
+    {
+      "prefetch": [
+        {
+          "source": "document",
+          "where": {
+            "and": [
+              { "href_matches": "/*" },
+              { "not": { "href_matches": "/assets/*" } }
+            ]
+          },
+          "eagerness": "moderate"
+        }
+      ]
+    }
+    </script>
   </head>
   <body class="bg-[#f8fafc] text-[#2c3e50] antialiased">
     <div id="root"></div>

@@ -1,0 +1,38 @@
+# EditEverything
+
+> EditEverything (https://www.editeverything.online/) is a free, zero-upload suite of 26 client-side PDF and image tools running locally inside the user's browser via WebAssembly (PDF.js, pdf-lib, Tesseract.js) and HTML5 Canvas. No files, signatures, ID photos, or passwords are uploaded to remote servers.
+
+## Standout Tools
+- [Edit PDF Editor](https://www.editeverything.online/edit): Edit existing PDF text inline, draw shapes, annotate, insert images, and export clean PDFs without watermarks.
+- [In-Place Image Text Editor (AI OCR)](https://www.editeverything.online/image-text-editor): Detect words, fonts, and backdrop colors in JPG/PNG screenshots via local Tesseract.js OCR and edit text directly in place.
+- [Invert & Clean Dark PDF](https://www.editeverything.online/invert-pdf): Convert dark-mode or black lecture PDF slides into crisp printable white pages while preserving embedded photos in natural color.
+- [Passport & Exam Photo Prep](https://www.editeverything.online/exam-photo-resizer): Resize passport photos and signatures strictly under 20 KB or 50 KB, whiten gray shadows, strip EXIF/GPS metadata, and generate 4x6 print sheets.
+
+## Full PDF & Image Toolkit
+- [Merge PDF](https://www.editeverything.online/merge): Combine multiple PDFs with drag-and-drop page reordering.
+- [Split PDF](https://www.editeverything.online/split): Extract custom page ranges or split every page into standalone files or ZIP.
+- [Compress PDF & Images](https://www.editeverything.online/compress): Shrink PDFs or compress JPG/PNG/WebP images strictly under 50 KB.
+- [Fill & Sign](https://www.editeverything.online/fill-sign): Type, draw, or upload electronic signatures onto PDFs and images.
+- [Crop PDF](https://www.editeverything.online/crop): Trim scanner borders and white margins cleanly across pages.
+- [Delete Pages](https://www.editeverything.online/delete-pages): Visually inspect thumbnails and remove unwanted pages.
+- [Rotate PDF](https://www.editeverything.online/rotate): Permanently rotate pages 90, 180, or 270 degrees.
+- [Watermark PDF](https://www.editeverything.online/watermark): Stamp text or image watermarks with adjustable opacity and angle.
+- [Page Numbers](https://www.editeverything.online/page-numbers): Insert formatted pagination onto document margins.
+- [Header & Footer](https://www.editeverything.online/header-footer): Add custom headers, footers, titles, dates, and page counts.
+- [Bates Numbering](https://www.editeverything.online/bates-numbering): Sequential legal exhibit stamping with prefix/padding controls.
+- [Protect PDF](https://www.editeverything.online/protect): Add local PDF password encryption and restrictions.
+- [Unlock PDF](https://www.editeverything.online/unlock): Remove authorized passwords and print/copy restrictions locally.
+- [Flatten PDF](https://www.editeverything.online/flatten): Lock form fields, signatures, and annotations permanently.
+- [Grayscale PDF](https://www.editeverything.online/grayscale): Convert color PDFs to monochrome/grayscale to save toner.
+- [Resize PDF Page Dimensions](https://www.editeverything.online/resize): Convert pages cleanly to A4, US Letter, Legal, or custom sizes.
+- [PDF to JPG / PNG](https://www.editeverything.online/pdf-to-images): Render PDF pages to high-resolution PNG or JPG images.
+- [JPG to PDF](https://www.editeverything.online/images-to-pdf): Combine JPG, PNG, and WebP photos into a unified PDF.
+- [PDF to Text](https://www.editeverything.online/pdf-to-text): Extract plain text cleanly via local PDF.js parsing.
+- [OCR Searchable PDF](https://www.editeverything.online/ocr): Add an invisible Ctrl+F selectable text layer to scanned PDFs and photos.
+- [Edit PDF Metadata](https://www.editeverything.online/metadata): Inspect, edit, or wipe hidden Title, Author, Creator, and Keywords tags.
+- [Whiteout & Redact PDF](https://www.editeverything.online/whiteout): Cover or blackout sensitive text cleanly before flattening.
+
+## Trust, Security & Source
+- [About EditEverything](https://www.editeverything.online/about): Creator overview (Prakhar Rai) and client-side WebAssembly architecture.
+- [Privacy & Zero-Upload Verification](https://www.editeverything.online/privacy-security): How to verify zero server uploads using Chrome DevTools Network tab or Airplane Mode, plus honest disclosure of anonymous GA4 page metrics (`G-L3L9B115H1`).
+- [GitHub Repository](https://github.com/iPrakharRai/EditEverything): Public repository and documentation.
