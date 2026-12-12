@@ -169,6 +169,167 @@ function resolveCssFontFamily(family?: string): string {
   return 'Arial, Helvetica, sans-serif';
 }
 
+function rgbOrHexToHex(colorStr?: string): string {
+  if (!colorStr) return '#000000';
+  if (colorStr.startsWith('#')) {
+    if (colorStr.length === 4) {
+      return '#' + colorStr.slice(1).split('').map(c => c + c).join('');
+    }
+    return colorStr.length === 7 ? colorStr : '#000000';
+  }
+  const m = colorStr.match(/\d+/g);
+  if (m && m.length >= 3) {
+    const toHex = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
+    return `#${toHex(parseInt(m[0], 10))}${toHex(parseInt(m[1], 10))}${toHex(parseInt(m[2], 10))}`;
+  }
+  return '#000000';
+}
+
+let _fontMatchScratch: HTMLCanvasElement | null = null;
+function detectFontFamilyAndWeightFromCanvas(
+  srcCtx: CanvasRenderingContext2D,
+  rx: number,
+  ry: number,
+  rw: number,
+  rh: number,
+  imgW: number,
+  imgH: number,
+  bgColor: string,
+  textColor: string,
+  text: string,
+  fallbackBold: boolean
+): { fontFamily: 'Helvetica' | 'Times' | 'Courier'; isBold: boolean } {
+  const fallback: { fontFamily: 'Helvetica' | 'Times' | 'Courier'; isBold: boolean } = {
+    fontFamily: 'Helvetica',
+    isBold: fallbackBold,
+  };
+  if (!text || text.trim().length < 2 || rw < 8 || rh < 6 || typeof document === 'undefined') {
+    return fallback;
+  }
+  try {
+    const cx = Math.max(0, Math.floor(rx));
+    const cy = Math.max(0, Math.floor(ry));
+    const cw = Math.min(imgW - cx, Math.ceil(rw));
+    const ch = Math.min(imgH - cy, Math.ceil(rh));
+    if (cw < 8 || ch < 6) return fallback;
+
+    const clean = text.trim();
+    const sH = 26;
+    const sW = Math.min(120, Math.max(24, Math.round((cw / ch) * sH)));
+    const imgData = srcCtx.getImageData(cx, cy, cw, ch).data;
+
+    const mBg = bgColor.match(/\d+/g);
+    const [bgR, bgG, bgB] = mBg && mBg.length >= 3 ? mBg.map(Number) : [255, 255, 255];
+    const mFg = textColor.match(/\d+/g);
+    const [fgR, fgG, fgB] = mFg && mFg.length >= 3 ? mFg.map(Number) : [15, 23, 42];
+    const maxDist = Math.max(60, Math.abs(fgR - bgR) + Math.abs(fgG - bgG) + Math.abs(fgB - bgB));
+
+    // Downsample target normalized ink map into sW x sH with stricter foreground threshold to avoid JPEG edge thickening
+    const target = new Float32Array(sW * sH);
+    let targetSum = 0;
+    let targetNormSq = 0;
+    for (let sy = 0; sy < sH; sy++) {
+      const srcY = Math.min(ch - 1, Math.floor(((sy + 0.5) / sH) * ch));
+      for (let sx = 0; sx < sW; sx++) {
+        const srcX = Math.min(cw - 1, Math.floor(((sx + 0.5) / sW) * cw));
+        const idx = (srcY * cw + srcX) * 4;
+        const dist = Math.abs(imgData[idx] - bgR) + Math.abs(imgData[idx + 1] - bgG) + Math.abs(imgData[idx + 2] - bgB);
+        const val = Math.min(1, Math.max(0, (dist - maxDist * 0.34) / (maxDist * 0.66)));
+        target[sy * sW + sx] = val;
+        targetSum += val;
+        targetNormSq += val * val;
+      }
+    }
+    if (targetNormSq < 1e-3) return fallback;
+    const targetFill = targetSum / (sW * sH);
+    const targetAspect = cw / ch;
+
+    if (!_fontMatchScratch) {
+      _fontMatchScratch = document.createElement('canvas');
+    }
+    const sc = _fontMatchScratch;
+    const sCtx = sc.getContext('2d', { willReadFrequently: true });
+    if (!sCtx) return fallback;
+
+    const candidates: Array<{ family: 'Helvetica' | 'Times' | 'Courier'; bold: boolean }> = [
+      { family: 'Helvetica', bold: false },
+      { family: 'Helvetica', bold: true },
+      { family: 'Times', bold: false },
+      { family: 'Times', bold: true },
+      { family: 'Courier', bold: false },
+      { family: 'Courier', bold: true },
+    ];
+
+    let bestScore = -Infinity;
+    let bestResult = fallback;
+    const testFontSize = 26;
+
+    for (const cand of candidates) {
+      const cssFam = resolveCssFontFamily(cand.family);
+      const fontStr = `${cand.bold ? 'bold ' : ''}${testFontSize}px ${cssFam}`;
+      sCtx.font = fontStr;
+      const m = sCtx.measureText(clean);
+      const estW = Math.max(16, Math.ceil(m.width + 14));
+      const estH = 44;
+      if (sc.width < estW) sc.width = estW;
+      if (sc.height < estH) sc.height = estH;
+
+      sCtx.clearRect(0, 0, estW, estH);
+      sCtx.font = fontStr;
+      sCtx.fillStyle = '#000000';
+      sCtx.textBaseline = 'alphabetic';
+      sCtx.fillText(clean, 4, 32);
+
+      const cData = sCtx.getImageData(0, 0, estW, estH).data;
+      let cMinX = estW, cMaxX = -1, cMinY = estH, cMaxY = -1;
+      for (let r = 0; r < estH; r++) {
+        for (let c = 0; c < estW; c++) {
+          if (cData[(r * estW + c) * 4 + 3] > 32) {
+            if (c < cMinX) cMinX = c;
+            if (c > cMaxX) cMaxX = c;
+            if (r < cMinY) cMinY = r;
+            if (r > cMaxY) cMaxY = r;
+          }
+        }
+      }
+      if (cMaxX <= cMinX || cMaxY <= cMinY) continue;
+      const candW = cMaxX - cMinX + 1;
+      const candH = cMaxY - cMinY + 1;
+      const candAspect = candW / candH;
+
+      let dot = 0;
+      let candSum = 0;
+      let candNormSq = 0;
+      for (let sy = 0; sy < sH; sy++) {
+        const py = cMinY + Math.min(candH - 1, Math.floor(((sy + 0.5) / sH) * candH));
+        for (let sx = 0; sx < sW; sx++) {
+          const px = cMinX + Math.min(candW - 1, Math.floor(((sx + 0.5) / sW) * candW));
+          const a = cData[(py * estW + px) * 4 + 3] / 255;
+          dot += target[sy * sW + sx] * a;
+          candSum += a;
+          candNormSq += a * a;
+        }
+      }
+      if (candNormSq < 1e-3) continue;
+      const cosSim = dot / Math.sqrt(targetNormSq * candNormSq);
+      const aspectSim = 1 - Math.min(1, Math.abs(candAspect - targetAspect) / Math.max(candAspect, targetAspect, 0.5));
+      const candFill = candSum / (sW * sH);
+      const fillSim = 1 - Math.min(1, Math.abs(candFill - targetFill) / 0.25);
+
+      const monoBias = cand.family === 'Courier' ? -0.04 : 0;
+      const score = cosSim * 0.55 + aspectSim * 0.30 + fillSim * 0.15 + monoBias;
+      if (score > bestScore) {
+        bestScore = score;
+        bestResult = { fontFamily: cand.family, isBold: cand.bold };
+      }
+    }
+
+    return bestResult;
+  } catch {
+    return fallback;
+  }
+}
+
 let _metricsCtx: CanvasRenderingContext2D | null = null;
 function getMetricsCtx(): CanvasRenderingContext2D | null {
   if (typeof document === 'undefined') return null;
@@ -265,21 +426,29 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
   const [showFontMenu, setShowFontMenu] = useState(false);
   const [showColorMenu, setShowColorMenu] = useState(false);
 
+  const colorHex = rgbOrHexToHex(color);
+
   return (
     <div
       onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => {
+        if ((e.target as HTMLElement).tagName !== 'INPUT') {
+          e.stopPropagation();
+        }
+      }}
       style={{
         position: 'absolute',
         ...(flipBelow ? { top: 'calc(100% + 6px)' } : { bottom: 'calc(100% + 6px)' }),
         ...(alignRight ? { right: 0 } : { left: 0 }),
       }}
-      className="floating-toolbar bg-white border border-[#3894e6] rounded-md shadow-md flex items-center divide-x divide-sky-200 text-sky-600 h-9 text-xs sm:text-sm select-none z-50 whitespace-nowrap max-w-[min(420px,calc(100vw-48px))] overflow-x-auto no-scrollbar animate-in fade-in duration-100"
+      className="floating-toolbar bg-white border border-[#3894e6] rounded-md shadow-md flex flex-wrap sm:flex-nowrap items-center divide-x divide-sky-200 text-sky-600 min-h-9 text-xs sm:text-sm select-none z-50 whitespace-nowrap max-w-[min(440px,calc(100vw-24px))] sm:max-w-none overflow-visible animate-in fade-in duration-100"
     >
       {/* 1. Bold B */}
       <button
         type="button"
+        onMouseDown={(e) => e.preventDefault()}
         onClick={onToggleBold}
-        className={`px-2.5 h-full flex items-center justify-center font-bold text-xs sm:text-sm transition cursor-pointer ${
+        className={`px-2.5 h-9 flex items-center justify-center font-bold text-xs sm:text-sm transition cursor-pointer ${
           isBold ? 'bg-sky-100 text-sky-900 font-extrabold' : 'text-sky-700 hover:bg-sky-50'
         }`}
         title="Bold (Ctrl+B)"
@@ -290,8 +459,9 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
       {/* 2. Italic I */}
       <button
         type="button"
+        onMouseDown={(e) => e.preventDefault()}
         onClick={onToggleItalic}
-        className={`px-2.5 h-full flex items-center justify-center italic font-serif text-xs sm:text-sm font-bold transition cursor-pointer ${
+        className={`px-2.5 h-9 flex items-center justify-center italic font-serif text-xs sm:text-sm font-bold transition cursor-pointer ${
           isItalic ? 'bg-sky-100 text-sky-900' : 'text-sky-700 hover:bg-sky-50'
         }`}
         title="Italic (Ctrl+I)"
@@ -300,40 +470,64 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
       </button>
 
       {/* 3. Font Size T↕ ▾ */}
-      <div className="relative h-full flex items-center">
+      <div className="relative h-9 flex items-center">
         <button
           type="button"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             setShowSizeMenu(!showSizeMenu);
             setShowFontMenu(false);
             setShowColorMenu(false);
           }}
-          className="px-2.5 h-full flex items-center gap-1 text-xs font-bold text-sky-700 hover:bg-sky-50 transition cursor-pointer"
+          className="px-2 h-full flex items-center gap-1 text-xs font-bold text-sky-700 hover:bg-sky-50 transition cursor-pointer tabular-nums"
           title="Font Size"
         >
           <span className="font-sans font-bold text-xs">T↕</span>
+          <span className="text-[11px] font-semibold text-sky-800">{Math.round(fontSize)}</span>
           <ChevronDown className="w-3 h-3 text-sky-500" />
         </button>
 
         {showSizeMenu && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute top-full left-0 mt-1.5 w-28 bg-white border border-sky-300 rounded-lg shadow-xl py-1 z-50 max-h-56 overflow-y-auto custom-scrollbar"
+            className="absolute top-full left-0 mt-1.5 w-36 bg-white border border-sky-300 rounded-lg shadow-xl py-1.5 z-50 max-h-64 overflow-y-auto custom-scrollbar"
           >
+            <div className="px-2.5 pb-1.5 mb-1 border-b border-slate-100 flex items-center justify-between gap-1">
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onChangeFontSize(Math.max(6, Math.round(fontSize) - 1))}
+                className="w-7 h-7 rounded border border-slate-200 hover:bg-sky-50 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+                title="Decrease size"
+              >
+                -
+              </button>
+              <span className="text-xs font-bold text-sky-700 tabular-nums">{Math.round(fontSize)} pt</span>
+              <button
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => onChangeFontSize(Math.min(72, Math.round(fontSize) + 1))}
+                className="w-7 h-7 rounded border border-slate-200 hover:bg-sky-50 text-slate-700 font-bold flex items-center justify-center cursor-pointer"
+                title="Increase size"
+              >
+                +
+              </button>
+            </div>
             {[8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36, 42, 48].map((s) => (
               <button
                 key={s}
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   onChangeFontSize(s);
                   setShowSizeMenu(false);
                 }}
                 className={`w-full text-left px-3.5 py-1.5 text-sm flex items-center justify-between hover:bg-sky-50 transition cursor-pointer ${
-                  fontSize === s ? 'font-bold text-sky-700 bg-sky-50' : 'text-slate-700'
+                  Math.round(fontSize) === s ? 'font-bold text-sky-700 bg-sky-50' : 'text-slate-700'
                 }`}
               >
                 <span>{s} pt</span>
-                {fontSize === s && <Check className="w-3.5 h-3.5 text-sky-600" />}
+                {Math.round(fontSize) === s && <Check className="w-3.5 h-3.5 text-sky-600" />}
               </button>
             ))}
           </div>
@@ -341,9 +535,10 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
       </div>
 
       {/* 4. Font Family Aa ▾ */}
-      <div className="relative h-full flex items-center">
+      <div className="relative h-9 flex items-center">
         <button
           type="button"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             setShowFontMenu(!showFontMenu);
             setShowSizeMenu(false);
@@ -359,7 +554,7 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
         {showFontMenu && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute top-full left-0 mt-1.5 w-52 bg-white border border-sky-300 rounded-lg shadow-xl py-1 z-50 text-sm"
+            className="absolute top-full right-0 sm:left-0 sm:right-auto mt-1.5 w-52 max-w-[calc(100vw-32px)] bg-white border border-sky-300 rounded-lg shadow-xl py-1 z-50 text-sm"
           >
             {[
               { label: 'Helvetica / Arial', value: 'Helvetica' },
@@ -371,10 +566,12 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
               <button
                 key={f.value}
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   onChangeFontFamily(f.value);
                   setShowFontMenu(false);
                 }}
+                style={{ fontFamily: resolveCssFontFamily(f.value) }}
                 className={`w-full text-left px-3.5 py-2 text-sm flex items-center justify-between hover:bg-sky-50 transition cursor-pointer ${
                   fontFamily === f.value ? 'font-bold text-sky-700 bg-sky-50' : 'text-slate-700'
                 }`}
@@ -388,9 +585,10 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
       </div>
 
       {/* 5. Color Palette 🎨 ● ▾ */}
-      <div className="relative h-full flex items-center">
+      <div className="relative h-9 flex items-center">
         <button
           type="button"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => {
             setShowColorMenu(!showColorMenu);
             setShowSizeMenu(false);
@@ -400,14 +598,14 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
           title="Text Color"
         >
           <Palette className="w-3.5 h-3.5 text-sky-600" />
-          <div className="w-3 h-3 rounded-full border border-slate-300 shadow-xs" style={{ backgroundColor: color }} />
+          <div className="w-3 h-3 rounded-full border border-slate-300 shadow-xs" style={{ backgroundColor: colorHex }} />
           <ChevronDown className="w-3 h-3 text-sky-500" />
         </button>
 
         {showColorMenu && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute top-full left-0 mt-1.5 p-3 bg-white border border-sky-300 rounded-lg shadow-xl z-50 w-52"
+            className="absolute top-full right-0 sm:left-0 sm:right-auto mt-1.5 p-3 bg-white border border-sky-300 rounded-lg shadow-xl z-50 w-52 max-w-[calc(100vw-32px)]"
           >
             <div className="grid grid-cols-4 gap-2 mb-2.5">
               {[
@@ -417,6 +615,7 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
                 <button
                   key={c}
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     onChangeColor(c);
                     setShowColorMenu(false);
@@ -424,7 +623,7 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
                   className="w-10 h-10 rounded-lg border border-slate-200 hover:scale-110 transition shadow-xs flex items-center justify-center cursor-pointer"
                   style={{ backgroundColor: c }}
                 >
-                  {color.toLowerCase() === c.toLowerCase() && (
+                  {colorHex.toLowerCase() === c.toLowerCase() && (
                     <Check className="w-4 h-4 text-white drop-shadow" />
                   )}
                 </button>
@@ -434,7 +633,7 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
               <span>Custom:</span>
               <input
                 type="color"
-                value={color}
+                value={colorHex}
                 onChange={(e) => onChangeColor(e.target.value)}
                 className="w-7 h-7 border-0 bg-transparent cursor-pointer rounded"
               />
@@ -446,8 +645,9 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
       {/* 6. Hyperlink 🔗 */}
       <button
         type="button"
+        onMouseDown={(e) => e.preventDefault()}
         onClick={onAddLink}
-        className="px-2.5 h-full flex items-center justify-center text-sky-700 hover:bg-sky-50 transition cursor-pointer"
+        className="px-2.5 h-9 flex items-center justify-center text-sky-700 hover:bg-sky-50 transition cursor-pointer"
         title="Link"
       >
         <Link2 className="w-4 h-4 text-sky-600" />
@@ -456,7 +656,7 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
       {/* 7. Move ✥ */}
       <div
         onMouseDown={onStartDrag}
-        className="px-2.5 h-full flex items-center justify-center text-sky-700 hover:bg-sky-50 transition cursor-move active:cursor-grabbing"
+        className="px-2.5 h-9 flex items-center justify-center text-sky-700 hover:bg-sky-50 transition cursor-move active:cursor-grabbing"
         title="Move text (Drag to reposition)"
       >
         <Move className="w-4 h-4 text-sky-600" />
@@ -465,8 +665,9 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
       {/* 8. Duplicate ⧉ */}
       <button
         type="button"
+        onMouseDown={(e) => e.preventDefault()}
         onClick={onDuplicate}
-        className="px-2.5 h-full flex items-center justify-center text-sky-700 hover:bg-sky-50 transition cursor-pointer"
+        className="px-2.5 h-9 flex items-center justify-center text-sky-700 hover:bg-sky-50 transition cursor-pointer"
         title="Duplicate"
       >
         <Copy className="w-4 h-4 text-sky-600" />
@@ -475,8 +676,9 @@ const FloatingTextToolbar: React.FC<FloatingTextToolbarProps> = ({
       {/* 9. Delete 🗑️ */}
       <button
         type="button"
+        onMouseDown={(e) => e.preventDefault()}
         onClick={onDelete}
-        className="px-2.5 h-full flex items-center justify-center text-sky-700 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
+        className="px-2.5 h-9 flex items-center justify-center text-sky-700 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer"
         title="Delete"
       >
         <Trash2 className="w-4 h-4 text-sky-600 hover:text-rose-600" />
@@ -745,7 +947,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
   }, [selectedExistingId, selectedElementId]);
 
 
-  // Samples background color around bounding box for seamless in-painting
+  // Samples background color around bounding box using robust median-perimeter clustering (ignores border rules & watermarks)
   const sampleBackgroundColor = (
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -757,20 +959,42 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
   ): string => {
     try {
       const points = [
-        { x: Math.max(0, x - 4), y: Math.min(imgH - 1, y + h / 2) },
-        { x: Math.min(imgW - 1, x + w + 4), y: Math.min(imgH - 1, y + h / 2) },
-        { x: Math.min(imgW - 1, x + w / 2), y: Math.max(0, y - 4) },
-        { x: Math.min(imgW - 1, x + w / 2), y: Math.min(imgH - 1, y + h + 4) },
+        { x: Math.max(0, x - 3), y: Math.min(imgH - 1, y + h * 0.25) },
+        { x: Math.max(0, x - 3), y: Math.min(imgH - 1, y + h * 0.75) },
+        { x: Math.min(imgW - 1, x + w + 3), y: Math.min(imgH - 1, y + h * 0.25) },
+        { x: Math.min(imgW - 1, x + w + 3), y: Math.min(imgH - 1, y + h * 0.75) },
+        { x: Math.min(imgW - 1, x + w * 0.25), y: Math.max(0, y - 3) },
+        { x: Math.min(imgW - 1, x + w * 0.75), y: Math.max(0, y - 3) },
+        { x: Math.min(imgW - 1, x + w * 0.25), y: Math.min(imgH - 1, y + h + 3) },
+        { x: Math.min(imgW - 1, x + w * 0.75), y: Math.min(imgH - 1, y + h + 3) },
+        { x: Math.max(0, x - 1), y: Math.max(0, y - 1) },
+        { x: Math.min(imgW - 1, x + w + 1), y: Math.max(0, y - 1) },
       ];
-      let r = 0, g = 0, b = 0, count = 0;
+      const samples: Array<[number, number, number]> = [];
       for (const p of points) {
-        const pixel = ctx.getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data;
-        r += pixel[0];
-        g += pixel[1];
-        b += pixel[2];
-        count++;
+        const px = ctx.getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data;
+        if (px[3] >= 128) samples.push([px[0], px[1], px[2]]);
       }
-      return `rgb(${Math.round(r / count)}, ${Math.round(g / count)}, ${Math.round(b / count)})`;
+      if (samples.length === 0) return '#ffffff';
+      const rs = samples.map(s => s[0]).sort((a, b) => a - b);
+      const gs = samples.map(s => s[1]).sort((a, b) => a - b);
+      const bs = samples.map(s => s[2]).sort((a, b) => a - b);
+      const mid = Math.floor(samples.length / 2);
+      const medR = rs[mid], medG = gs[mid], medB = bs[mid];
+      // Average samples near the median cluster to reject stray dark border/watermark hits
+      let sumR = 0, sumG = 0, sumB = 0, cnt = 0;
+      for (const [r, g, b] of samples) {
+        if (Math.abs(r - medR) + Math.abs(g - medG) + Math.abs(b - medB) <= 45) {
+          sumR += r; sumG += g; sumB += b; cnt++;
+        }
+      }
+      const outR = cnt > 0 ? Math.round(sumR / cnt) : medR;
+      const outG = cnt > 0 ? Math.round(sumG / cnt) : medG;
+      const outB = cnt > 0 ? Math.round(sumB / cnt) : medB;
+      if (outR >= 242 && outG >= 242 && outB >= 242 && Math.max(outR, outG, outB) - Math.min(outR, outG, outB) <= 12) {
+        return '#ffffff';
+      }
+      return `rgb(${outR}, ${outG}, ${outB})`;
     } catch {
       return '#ffffff';
     }
@@ -881,11 +1105,13 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
       let botCount = 0;
 
       const rowCounts = new Array<number>(rh).fill(0);
+      const rowMaxRun = new Array<number>(rh).fill(0);
       const rowMinX = new Array<number>(rh).fill(rw);
       const rowMaxX = new Array<number>(rh).fill(-1);
 
       for (let row = 0; row < rh; row++) {
         let run = 0;
+        let maxRun = 0;
         let rCount = 0;
         for (let col = 0; col < rw; col++) {
           const idx = (row * rw + col) * 4;
@@ -899,6 +1125,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             if (col < rowMinX[row]) rowMinX[row] = col;
             if (col > rowMaxX[row]) rowMaxX[row] = col;
             run++;
+            if (run > maxRun) maxRun = run;
           } else if (run > 0) {
             if (run <= rh * 0.42) runLengths.push(run);
             run = 0;
@@ -908,14 +1135,15 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           runLengths.push(run);
         }
         rowCounts[row] = rCount;
+        rowMaxRun[row] = maxRun;
       }
 
-      // Isolate the primary glyph text band vertically, ignoring table horizontal border lines & blank margins
+      // Isolate the primary glyph text band vertically, ignoring unbroken horizontal table border lines & blank margins
       const minActiveCols = rw >= 30 ? Math.max(2, Math.floor(rw * 0.035)) : 1;
       const isTextRow = (r: number) => {
         const c = rowCounts[r];
         if (c < minActiveCols) return false;
-        if (rw >= 24 && c >= rw * 0.50) return false;
+        if (rw >= 40 && rowMaxRun[r] >= rw * 0.72) return false;
         return true;
       };
 
@@ -948,14 +1176,14 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         minY = bestSeg.start;
         maxY = bestSeg.end;
         for (let row = minY; row <= maxY; row++) {
-          if (rowCounts[row] > 0 && !(rw >= 24 && rowCounts[row] >= rw * 0.50)) {
+          if (rowCounts[row] > 0 && !(rw >= 40 && rowMaxRun[row] >= rw * 0.72)) {
             if (rowMinX[row] < minX) minX = rowMinX[row];
             if (rowMaxX[row] > maxX) maxX = rowMaxX[row];
           }
         }
       } else {
         for (let row = 0; row < rh; row++) {
-          if (rowCounts[row] > 0 && !(rw >= 24 && rowCounts[row] >= rw * 0.65)) {
+          if (rowCounts[row] > 0 && !(rw >= 40 && rowMaxRun[row] >= rw * 0.72)) {
             if (row < minY) minY = row;
             if (row > maxY) maxY = row;
             if (rowMinX[row] < minX) minX = rowMinX[row];
@@ -1161,11 +1389,11 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           const wt = (w.text || '').trim();
           const wh = w.bbox.y1 - w.bbox.y0;
           const ww = w.bbox.x1 - w.bbox.x0;
-          if (/^[|¦]+$/.test(wt)) {
+          if (/^[|¦~_=\\-]+$/.test(wt)) {
             usableWords.push({ ...w, __breakBefore: true, __skip: true });
             continue;
           }
-          if (/^[|[\]{}¦_]+$/.test(wt) && (wh > medianWordH * 1.35 || ww <= 6)) {
+          if (/^[|[\]{}¦_~]+$/.test(wt) && (wh > medianWordH * 1.35 || ww <= 8 || wt.length <= 2)) {
             usableWords.push({ ...w, __breakBefore: true, __skip: true });
             continue;
           }
@@ -1257,9 +1485,25 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         const inkH = Math.max(6, inkY1 - inkY0);
         const rawBoxH = Math.max(8, hasCleanVisualInk ? inkH * 1.35 : rawBoxDiffH);
 
-        const detectedBold = Boolean((l.words?.[0]?.is_bold) || visual.isBold);
+        const matchedStyle = ctx
+          ? detectFontFamilyAndWeightFromCanvas(
+              ctx,
+              inkX0 / scaleX,
+              inkY0 / scaleY,
+              inkW / scaleX,
+              inkH / scaleY,
+              ocrCanvas.width,
+              ocrCanvas.height,
+              visual.bgColor,
+              visual.textColor,
+              clean,
+              Boolean((l.words?.[0]?.is_bold) || visual.isBold)
+            )
+          : { fontFamily: 'Helvetica' as const, isBold: Boolean((l.words?.[0]?.is_bold) || visual.isBold) };
+
+        const detectedBold = Boolean(l.words?.[0]?.is_bold ?? matchedStyle.isBold);
         const detectedItalic = Boolean((l.words?.[0]?.is_italic) || visual.isItalic);
-        const detectedFamily = 'Helvetica';
+        const detectedFamily = matchedStyle.fontFamily;
 
         // Refine fontSize using browser TextMetrics so rendered ink height matches actual glyph ink height
         const initialSize = visual.estimatedFontSize
@@ -1282,7 +1526,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         const domY = Math.max(0, inkY0 - inkTopOffset);
         const domBaseY = domY + baselineFromTop;
         const domWidth = Math.max(20, inkW);
-        const domHeight = Math.max(14, boxH);
+        const domHeight = Math.max(10, boxH);
         const letterSpacing = computeCalibratedLetterSpacing(clean, inkW, detectedFontSize, detectedFamily, detectedBold, detectedItalic);
 
         const maskX = Math.max(0, Math.min(rawX0, inkX0) - 1.5);
@@ -1683,7 +1927,27 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             skippedBecauseOcrAlreadyPresent = true;
           } else {
             try {
-              const ocrLines = await runOcrOnCanvas(canvas, unscaledViewport.width, unscaledViewport.height, currentPage);
+              // Render high-resolution offscreen canvas directly from PDF page so OCR sees crisp native glyphs
+              let ocrSourceCanvas = canvas;
+              const ocrDesiredScale = Math.min(
+                2.2,
+                Math.max(1.6, 1700 / Math.max(1, Math.max(unscaledViewport.width, unscaledViewport.height))),
+                maxSafeScale
+              );
+              if (ocrDesiredScale > scale * 1.15) {
+                const hiViewport = page.getViewport({ scale: ocrDesiredScale });
+                const hiCanvas = document.createElement('canvas');
+                hiCanvas.width = Math.round(hiViewport.width);
+                hiCanvas.height = Math.round(hiViewport.height);
+                const hiCtx = hiCanvas.getContext('2d', { willReadFrequently: true });
+                if (hiCtx) {
+                  await page.render({ canvasContext: hiCtx, viewport: hiViewport }).promise;
+                  if (!isMounted) return;
+                  ocrSourceCanvas = hiCanvas;
+                }
+              }
+
+              const ocrLines = await runOcrOnCanvas(ocrSourceCanvas, unscaledViewport.width, unscaledViewport.height, currentPage);
               if (!isMounted) return;
               lines.push(...ocrLines);
               ocrLines.forEach(() => lineExplicitStyleFlags.push(true));
@@ -3718,12 +3982,25 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                     <FloatingTextToolbar
                       isBold={line.isBold}
                       isItalic={line.isItalic}
-                      fontSize={Math.round(line.fontSize)}
+                      fontSize={line.fontSize}
                       fontFamily={line.fontFamily || 'Helvetica'}
                       color={effectiveTextColor}
                       onToggleBold={() => {
                         saveHistoryBeforeChange();
-                        setExistingLines(prev => prev.map(l => l.id === line.id ? { ...l, isBold: !l.isBold, letterSpacing: 0, isEdited: true } : l));
+                        setExistingLines(prev => prev.map(l => {
+                          if (l.id !== line.id) return l;
+                          const nextBold = !l.isBold;
+                          const m = measureCssTextLayout(l.text, l.fontSize, l.fontFamily, nextBold, l.isItalic);
+                          const nextH = Math.max(12, Math.ceil((m.fontAscent + m.fontDescent) * 10) / 10);
+                          return {
+                            ...l,
+                            isBold: nextBold,
+                            domHeight: nextH,
+                            heightPercent: (nextH / pageDimensions.height) * 100,
+                            letterSpacing: 0,
+                            isEdited: true,
+                          };
+                        }));
                       }}
                       onToggleItalic={() => {
                         saveHistoryBeforeChange();
@@ -3731,11 +4008,35 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                       }}
                       onChangeFontSize={(s) => {
                         saveHistoryBeforeChange();
-                        setExistingLines(prev => prev.map(l => l.id === line.id ? { ...l, fontSize: s, letterSpacing: 0, isEdited: true } : l));
+                        setExistingLines(prev => prev.map(l => {
+                          if (l.id !== line.id) return l;
+                          const m = measureCssTextLayout(l.text, s, l.fontFamily, l.isBold, l.isItalic);
+                          const nextH = Math.max(12, Math.ceil((m.fontAscent + m.fontDescent) * 10) / 10);
+                          return {
+                            ...l,
+                            fontSize: s,
+                            domHeight: nextH,
+                            heightPercent: (nextH / pageDimensions.height) * 100,
+                            letterSpacing: 0,
+                            isEdited: true,
+                          };
+                        }));
                       }}
                       onChangeFontFamily={(fam) => {
                         saveHistoryBeforeChange();
-                        setExistingLines(prev => prev.map(l => l.id === line.id ? { ...l, fontFamily: fam, letterSpacing: 0, isEdited: true } : l));
+                        setExistingLines(prev => prev.map(l => {
+                          if (l.id !== line.id) return l;
+                          const m = measureCssTextLayout(l.text, l.fontSize, fam, l.isBold, l.isItalic);
+                          const nextH = Math.max(12, Math.ceil((m.fontAscent + m.fontDescent) * 10) / 10);
+                          return {
+                            ...l,
+                            fontFamily: fam,
+                            domHeight: nextH,
+                            heightPercent: (nextH / pageDimensions.height) * 100,
+                            letterSpacing: 0,
+                            isEdited: true,
+                          };
+                        }));
                       }}
                       onChangeColor={(c) => {
                         saveHistoryBeforeChange();
@@ -3764,8 +4065,9 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                         }
                       }}
                       style={{
-                        backgroundColor: effectiveBgColor,
+                        backgroundColor: line.isEdited ? effectiveBgColor : 'transparent',
                         boxShadow: '0 0 0 1.5px #00c5db',
+                        width: `${Math.max(line.domWidth, liveMeasuredW) * (zoom / 100)}px`,
                         minWidth: `${(line.domWidth * zoom) / 100}px`,
                         height: `${(line.domHeight * zoom) / 100}px`,
                       }}
@@ -4433,7 +4735,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
       </div>
 
       {/* 7. EDITEVERYTHING'S FLOATING BOTTOM GREEN BUTTON: "Apply changes >" */}
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-auto">
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
         <button
           type="button"
           onClick={handleApplyChanges}
