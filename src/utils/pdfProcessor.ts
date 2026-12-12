@@ -2,7 +2,7 @@ import * as pdfjsLib from 'pdfjs-dist';
 if (typeof window !== 'undefined' && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
 }
-import { PDFDocument, rgb, degrees, StandardFonts } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, rgb, degrees, StandardFonts } from 'pdf-lib';
 import JSZip from 'jszip';
 import { PlacedElement, EditedExistingText } from '../types';
 import { trackFileDownload } from './analytics';
@@ -1284,14 +1284,93 @@ export async function applyPdfEditorChanges(
     } else if (el.type === 'highlight') {
       const w = ((el.width || 30) / 100) * width;
       const h = ((el.height || 3) / 100) * height;
-      const c = hexToRgb(el.color || '#ffeb3b');
+      const c = hexToRgb(el.color || '#facc15');
+      if (el.annotateType === 'draw' && el.points && el.points.length >= 2) {
+        for (let pi = 1; pi < el.points.length; pi++) {
+          const p0 = el.points[pi - 1];
+          const p1 = el.points[pi];
+          page.drawLine({
+            start: { x: (p0.x / 100) * width, y: height - (p0.y / 100) * height },
+            end: { x: (p1.x / 100) * width, y: height - (p1.y / 100) * height },
+            thickness: 2.5,
+            color: rgb(c.r, c.g, c.b),
+          });
+        }
+      } else if (el.annotateType === 'strikeout' || el.annotateType === 'underline') {
+        page.drawRectangle({
+          x: pdfX,
+          y: pdfY - h,
+          width: w,
+          height: Math.max(1.5, h),
+          color: rgb(c.r, c.g, c.b),
+          opacity: 0.9,
+        });
+      } else {
+        page.drawRectangle({
+          x: pdfX,
+          y: pdfY - h,
+          width: w,
+          height: h,
+          color: rgb(c.r, c.g, c.b),
+          opacity: 0.42,
+        });
+      }
+    } else if (el.type === 'link' && el.url) {
+      const w = ((el.width || 22) / 100) * width;
+      const h = ((el.height || 3.5) / 100) * height;
+      const x1 = pdfX;
+      const y1 = pdfY - h;
+      const x2 = pdfX + w;
+      const y2 = pdfY;
+      const linkAnnot = pdf.context.register(
+        pdf.context.obj({
+          Type: 'Annot',
+          Subtype: 'Link',
+          Rect: [x1, y1, x2, y2],
+          Border: [0, 0, 1],
+          C: [0.11, 0.56, 0.91],
+          A: {
+            Type: 'Action',
+            S: 'URI',
+            URI: PDFString.of(el.url),
+          },
+        })
+      );
+      const existingAnnots = page.node.lookup(PDFName.of('Annots'));
+      if (existingAnnots && 'push' in (existingAnnots as any)) {
+        (existingAnnots as any).push(linkAnnot);
+      } else {
+        page.node.set(PDFName.of('Annots'), pdf.context.obj([linkAnnot]));
+      }
+    } else if (el.type === 'stamp' && el.stampText) {
+      const w = ((el.width || 25) / 100) * width;
+      const h = ((el.height || 8) / 100) * height;
+      const c = hexToRgb(el.color || '#dc2626');
       page.drawRectangle({
         x: pdfX,
         y: pdfY - h,
         width: w,
         height: h,
-        color: rgb(c.r, c.g, c.b),
-        opacity: 0.45,
+        borderColor: rgb(c.r, c.g, c.b),
+        borderWidth: 2,
+      });
+      await drawTextSafely(pdf, page, el.stampText, {
+        x: pdfX + 8,
+        y: pdfY - h * 0.68,
+        size: 16,
+        font: fonts.helveticaBold,
+        isBold: true,
+        color: c,
+      });
+    } else if (el.type === 'symbol' && el.text) {
+      const c = hexToRgb(el.color || '#000000');
+      await drawTextSafely(pdf, page, el.text, {
+        x: pdfX,
+        y: pdfY - (el.fontSize || 16),
+        size: el.fontSize || 16,
+        font: fonts.helveticaBold,
+        isBold: true,
+        color: c,
       });
     } else if (el.type === 'shape') {
       const w = ((el.width || 25) / 100) * width;
@@ -1355,24 +1434,69 @@ export async function applyPdfEditorChanges(
         });
       }
     } else if (el.type === 'form') {
-      const size = 16;
-      page.drawRectangle({
-        x: pdfX,
-        y: pdfY - size,
-        width: size,
-        height: size,
-        borderColor: rgb(0.2, 0.2, 0.2),
-        borderWidth: 1.5,
-        color: rgb(1, 1, 1),
-      });
-      if (el.isChecked) {
-        page.drawText('✓', {
-          x: pdfX + 2,
-          y: pdfY - size + 2,
-          size: 14,
-          font: fonts.helveticaBold,
-          color: rgb(0.1, 0.6, 0.2),
+      const fw = ((el.width || 18) / 100) * width;
+      const fh = ((el.height || 4) / 100) * height;
+      if (el.formType === 'radio') {
+        const r = Math.max(6, Math.min(fw, fh) * 0.4);
+        page.drawEllipse({
+          x: pdfX + r + 2,
+          y: pdfY - fh / 2,
+          xScale: r,
+          yScale: r,
+          borderColor: rgb(0.2, 0.2, 0.2),
+          borderWidth: 1.5,
+          color: rgb(1, 1, 1),
         });
+        if (el.isChecked) {
+          page.drawEllipse({
+            x: pdfX + r + 2,
+            y: pdfY - fh / 2,
+            xScale: r * 0.48,
+            yScale: r * 0.48,
+            color: rgb(0.1, 0.15, 0.25),
+          });
+        }
+      } else if (el.formType === 'checkbox') {
+        const size = Math.max(12, Math.min(fw, fh, 18));
+        page.drawRectangle({
+          x: pdfX,
+          y: pdfY - size,
+          width: size,
+          height: size,
+          borderColor: rgb(0.2, 0.2, 0.2),
+          borderWidth: 1.5,
+          color: rgb(1, 1, 1),
+        });
+        if (el.isChecked) {
+          await drawTextSafely(pdf, page, '✓', {
+            x: pdfX + 2,
+            y: pdfY - size + 3,
+            size: size * 0.78,
+            font: fonts.helveticaBold,
+            isBold: true,
+            color: { r: 0.05, g: 0.55, b: 0.7 },
+          });
+        }
+      } else {
+        page.drawRectangle({
+          x: pdfX,
+          y: pdfY - fh,
+          width: fw,
+          height: fh,
+          borderColor: rgb(0.45, 0.55, 0.65),
+          borderWidth: 1,
+          color: rgb(0.98, 0.99, 1),
+        });
+        const label = (el.text || '').trim();
+        if (label) {
+          await drawTextSafely(pdf, page, label, {
+            x: pdfX + 5,
+            y: pdfY - Math.min(fh * 0.72, 14),
+            size: 11,
+            font: fonts.helvetica,
+            color: { r: 0.06, g: 0.09, b: 0.16 },
+          });
+        }
       }
     }
   }

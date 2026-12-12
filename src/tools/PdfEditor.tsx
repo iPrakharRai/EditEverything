@@ -58,7 +58,7 @@ if (typeof window !== 'undefined') {
 function fixIndicText(str: string): string {
   if (!str) return str;
   return str.replace(
-    /(?:^|(?<=[^\\u0915-\\u0939\\u0958-\\u095F\\u094D]))([\\u093F\\u09BF\\u0A3F\\u0ABF\\u0B3F\\u0D3F])((?:[\\u0915-\\u0939\\u0958-\\u095F]\\u094D)*[\\u0915-\\u0939\\u0958-\\u095F][\\u093C]?)/gu,
+    /(?:^|(?<=[^\u0915-\u0939\u0958-\u095F\u094D]))([\u093F\u09BF\u0A3F\u0ABF\u0B3F\u0D3F])((?:[\u0915-\u0939\u0958-\u095F]\u094D)*[\u0915-\u0939\u0958-\u095F][\u093C]?)/gu,
     (_, vowel, cluster) => cluster + vowel
   );
 }
@@ -100,6 +100,8 @@ interface ExistingTextLine {
   bgColor?: string;
   letterSpacing?: number;
   originalLetterSpacing?: number;
+  wordSpacing?: number;
+  originalWordSpacing?: number;
   maskX?: number;
   maskY?: number;
   maskWidth?: number;
@@ -391,6 +393,43 @@ function computeCalibratedLetterSpacing(
   const perChar = delta / (text.length - 1);
   const clamped = Math.max(-fontSize * 0.16, Math.min(fontSize * 0.35, perChar));
   return Math.abs(clamped) < 0.03 ? 0 : Math.round(clamped * 100) / 100;
+}
+
+function computeCalibratedWordAndLetterSpacing(
+  text: string,
+  targetWidth: number,
+  fontSize: number,
+  fontFamily?: string,
+  isBold?: boolean,
+  isItalic?: boolean
+): { letterSpacing: number; wordSpacing: number } {
+  if (!text || text.length <= 1 || targetWidth <= 0 || fontSize <= 0) {
+    return { letterSpacing: 0, wordSpacing: 0 };
+  }
+  const measured = measureCssTextLayout(text, fontSize, fontFamily, isBold, isItalic);
+  if (!measured.width || measured.width <= 0) {
+    return { letterSpacing: 0, wordSpacing: 0 };
+  }
+  const delta = targetWidth - measured.width;
+  const spaces = (text.match(/ /g) || []).length;
+  let wordSpacing = 0;
+  let remaining = delta;
+
+  // Allocate positive inter-word width differences to wordSpacing first so letters inside words stay crisp
+  if (spaces >= 1 && delta > 0.5) {
+    const maxWordExtra = fontSize * 0.45 * spaces;
+    const allocWord = Math.min(delta * 0.72, maxWordExtra);
+    wordSpacing = Math.round((allocWord / spaces) * 100) / 100;
+    remaining = delta - allocWord;
+  }
+
+  const perChar = remaining / (text.length - 1);
+  const clampedLetter = Math.max(-fontSize * 0.14, Math.min(fontSize * 0.18, perChar));
+  const letterSpacing = Math.abs(clampedLetter) < 0.03 ? 0 : Math.round(clampedLetter * 100) / 100;
+  return {
+    letterSpacing,
+    wordSpacing: Math.abs(wordSpacing) < 0.05 ? 0 : wordSpacing,
+  };
 }
 
 function computeFitZoom(docWidth: number): number {
@@ -727,6 +766,8 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
   const [activeAnnotateType, setActiveAnnotateType] = useState<'strikeout' | 'highlight' | 'underline' | 'draw'>('highlight');
   const [annotateColor, setAnnotateColor] = useState('#facc15');
   const [showAnnotations, setShowAnnotations] = useState(true);
+  const [freehandDraft, setFreehandDraft] = useState<Array<{ x: number; y: number }> | null>(null);
+  const skipNextPageClickRef = useRef(false);
 
   // Active Dropdown Menu in Toolbar ('text' | 'forms' | 'images' | 'sign' | 'annotate' | 'shapes' | null)
   const [openToolbarMenu, setOpenToolbarMenu] = useState<string | null>(null);
@@ -1978,9 +2019,22 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               l.bgColor = visual.bgColor;
               l.color = visual.textColor;
               l.originalColor = visual.textColor;
-              if (!lineExplicitStyleFlags[lineIdx] && visual.isBold) {
-                l.isBold = true;
-                l.originalIsBold = true;
+              if (!lineExplicitStyleFlags[lineIdx]) {
+                const matched = detectFontFamilyAndWeightFromCanvas(
+                  ctx,
+                  l.domX * scale,
+                  (l.maskY ?? l.domY) * scale,
+                  l.domWidth * scale,
+                  (l.maskHeight ?? l.domHeight) * scale,
+                  canvas.width,
+                  canvas.height,
+                  visual.bgColor,
+                  visual.textColor,
+                  l.text,
+                  Boolean(l.isBold)
+                );
+                l.isBold = matched.isBold;
+                l.originalIsBold = matched.isBold;
               }
             } catch (e) {
               l.bgColor = '#ffffff';
@@ -1995,9 +2049,11 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             l.domY = l.domBaseY - baseFromTop;
             l.topPercent = (l.domY / unscaledViewport.height) * 100;
             l.heightPercent = (boxH / unscaledViewport.height) * 100;
-            const ls = computeCalibratedLetterSpacing(l.text, l.domWidth, l.fontSize, l.fontFamily, l.isBold, l.isItalic);
-            l.letterSpacing = ls;
-            l.originalLetterSpacing = ls;
+            const calibrated = computeCalibratedWordAndLetterSpacing(l.text, l.domWidth, l.fontSize, l.fontFamily, l.isBold, l.isItalic);
+            l.letterSpacing = calibrated.letterSpacing;
+            l.originalLetterSpacing = calibrated.letterSpacing;
+            l.wordSpacing = calibrated.wordSpacing;
+            l.originalWordSpacing = calibrated.wordSpacing;
           }
         });
 
@@ -2119,16 +2175,83 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
     }
   };
 
-  // Click on document: Smartly detects if user clicked on/near existing text, preventing accidental new text duplication!
+  // Freehand draw pointer handler when Annotate -> Draw is selected
+  const handlePageMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (activeTool !== 'annotate' || activeAnnotateType !== 'draw') return;
+    if ((e.target as HTMLElement).closest('.placed-element-item') || (e.target as HTMLElement).closest('.floating-toolbar')) return;
+    if (!pageContainerRef.current) return;
+
+    e.preventDefault();
+    const container = pageContainerRef.current;
+    const rect = container.getBoundingClientRect();
+    const toPct = (cx: number, cy: number) => ({
+      x: Math.max(0, Math.min(100, ((cx - rect.left) / rect.width) * 100)),
+      y: Math.max(0, Math.min(100, ((cy - rect.top) / rect.height) * 100)),
+    });
+
+    const pts: Array<{ x: number; y: number }> = [toPct(e.clientX, e.clientY)];
+    setFreehandDraft([...pts]);
+
+    const onMove = (me: MouseEvent) => {
+      const p = toPct(me.clientX, me.clientY);
+      const last = pts[pts.length - 1];
+      if (Math.hypot(p.x - last.x, p.y - last.y) >= 0.35) {
+        pts.push(p);
+        setFreehandDraft([...pts]);
+      }
+    };
+
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      setFreehandDraft(null);
+      if (pts.length >= 2) {
+        skipNextPageClickRef.current = true;
+        saveHistoryBeforeChange();
+        const xs = pts.map(p => p.x);
+        const ys = pts.map(p => p.y);
+        const minX = Math.min(...xs);
+        const minY = Math.min(...ys);
+        const newEl: PlacedElement = {
+          id: 'draw_' + Date.now(),
+          type: 'highlight',
+          annotateType: 'draw',
+          color: annotateColor,
+          pageNumber: currentPage,
+          x: minX,
+          y: minY,
+          width: Math.max(1, Math.max(...xs) - minX),
+          height: Math.max(1, Math.max(...ys) - minY),
+          points: pts,
+        };
+        setElements(prev => [...prev, newEl]);
+        setSelectedElementId(newEl.id);
+        setSelectedExistingId(null);
+      }
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
+  // Click on document: Smartly detects if user clicked on/near existing text (Text mode), or applies active annotation/form/whiteout/link tool
   const handlePageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     setOpenToolbarMenu(null);
+
+    if (skipNextPageClickRef.current) {
+      skipNextPageClickRef.current = false;
+      return;
+    }
 
     if (isOcrScanning) {
       return;
     }
 
-    // If clicked on an existing text item or placed element, let it handle its own click
-    if ((e.target as HTMLElement).closest('.existing-text-item') || (e.target as HTMLElement).closest('.placed-element-item') || (e.target as HTMLElement).closest('.floating-toolbar')) {
+    // If clicked on a placed element or floating toolbar, let it handle its own click
+    if ((e.target as HTMLElement).closest('.placed-element-item') || (e.target as HTMLElement).closest('.floating-toolbar')) {
+      return;
+    }
+    if (activeTool === 'text' && (e.target as HTMLElement).closest('.existing-text-item')) {
       return;
     }
 
@@ -2139,45 +2262,47 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
     const x = (clickPxX / rect.width) * 100;
     const y = (clickPxY / rect.height) * 100;
 
-    // Screen-pixel nearest-line hit check so tight OCR/PDF boxes still open reliably on both mobile touch and desktop clicks
-    const padPxX = 12;
-    const padPxY = 14;
-    let clickedNearLine: ExistingTextLine | null = null;
-    let bestDistance = Infinity;
-    for (const line of currentExistingLines) {
-      if (line.isDeleted) continue;
-      const lx = (line.leftPercent / 100) * rect.width;
-      const ly = (line.topPercent / 100) * rect.height;
-      const lw = Math.max(20, (line.widthPercent / 100) * rect.width);
-      const lh = Math.max(14, (line.heightPercent / 100) * rect.height);
-      if (
-        clickPxX >= lx - padPxX &&
-        clickPxX <= lx + lw + padPxX &&
-        clickPxY >= ly - padPxY &&
-        clickPxY <= ly + lh + padPxY
-      ) {
-        const clampedX = Math.max(lx, Math.min(lx + lw, clickPxX));
-        const clampedY = Math.max(ly, Math.min(ly + lh, clickPxY));
-        const dist = Math.hypot(clickPxX - clampedX, clickPxY - clampedY);
-        if (dist < bestDistance) {
-          bestDistance = dist;
-          clickedNearLine = line;
+    // Only intercept text clicks when the Text tool is active; other tools (Whiteout, Annotate, Links, Forms, Shapes) apply directly over text!
+    if (activeTool === 'text') {
+      const padPxX = 12;
+      const padPxY = 14;
+      let clickedNearLine: ExistingTextLine | null = null;
+      let bestDistance = Infinity;
+      for (const line of currentExistingLines) {
+        if (line.isDeleted) continue;
+        const lx = (line.leftPercent / 100) * rect.width;
+        const ly = (line.topPercent / 100) * rect.height;
+        const lw = Math.max(20, (line.widthPercent / 100) * rect.width);
+        const lh = Math.max(14, (line.heightPercent / 100) * rect.height);
+        if (
+          clickPxX >= lx - padPxX &&
+          clickPxX <= lx + lw + padPxX &&
+          clickPxY >= ly - padPxY &&
+          clickPxY <= ly + lh + padPxY
+        ) {
+          const clampedX = Math.max(lx, Math.min(lx + lw, clickPxX));
+          const clampedY = Math.max(ly, Math.min(ly + lh, clickPxY));
+          const dist = Math.hypot(clickPxX - clampedX, clickPxY - clampedY);
+          if (dist < bestDistance) {
+            bestDistance = dist;
+            clickedNearLine = line;
+          }
         }
       }
-    }
 
-    if (clickedNearLine) {
-      // User clicked existing text -> SELECT IT IN-PLACE FOR DIRECT EDITING (NEVER CREATE A DUPLICATE COPY)
-      setSelectedExistingId(clickedNearLine.id);
-      setSelectedElementId(null);
-      return;
-    }
+      if (clickedNearLine) {
+        // User clicked existing text -> SELECT IT IN-PLACE FOR DIRECT EDITING (NEVER CREATE A DUPLICATE COPY)
+        setSelectedExistingId(clickedNearLine.id);
+        setSelectedElementId(null);
+        return;
+      }
 
-    // If user was currently editing an existing line or placed element and tapped empty space, finish/deselect first
-    if (selectedExistingId || selectedElementId) {
-      setSelectedExistingId(null);
-      setSelectedElementId(null);
-      return;
+      // If user was currently editing an existing line or placed element and tapped empty space, finish/deselect first
+      if (selectedExistingId || selectedElementId) {
+        setSelectedExistingId(null);
+        setSelectedElementId(null);
+        return;
+      }
     }
 
     const baseId = 'el_' + Date.now();
@@ -2189,8 +2314,8 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         id: baseId,
         type: 'text',
         pageNumber: currentPage,
-        x: Math.min(85, Math.max(5, x)),
-        y: Math.min(95, Math.max(5, y)),
+        x: Math.min(85, Math.max(2, x)),
+        y: Math.min(95, Math.max(2, y)),
         text: 'Type your text',
         fontSize,
         fontFamily,
@@ -2201,42 +2326,87 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
       setElements(prev => [...prev, newEl]);
       setSelectedElementId(newEl.id);
       setSelectedExistingId(null);
-    } 
-    // 2. Whiteout tool
+    }
+    // 2. Links tool
+    else if (activeTool === 'links') {
+      const enteredUrl = window.prompt('Enter destination URL for this link area:', 'https://');
+      if (!enteredUrl || enteredUrl.trim() === '' || enteredUrl.trim() === 'https://') {
+        return;
+      }
+      saveHistoryBeforeChange();
+      const normalizedUrl = /^https?:\/\//i.test(enteredUrl.trim()) ? enteredUrl.trim() : `https://${enteredUrl.trim()}`;
+      const newEl: PlacedElement = {
+        id: baseId,
+        type: 'link',
+        pageNumber: currentPage,
+        x: Math.min(78, Math.max(2, x - 11)),
+        y: Math.min(95, Math.max(2, y - 1.75)),
+        width: 22,
+        height: 3.5,
+        url: normalizedUrl,
+      };
+      setElements(prev => [...prev, newEl]);
+      setSelectedElementId(newEl.id);
+      setSelectedExistingId(null);
+    }
+    // 3. Whiteout tool
     else if (activeTool === 'whiteout') {
       saveHistoryBeforeChange();
       const newEl: PlacedElement = {
         id: baseId,
         type: 'whiteout',
         pageNumber: currentPage,
-        x: Math.min(80, Math.max(5, x)),
-        y: Math.min(95, Math.max(5, y)),
-        width: 24,
-        height: 5,
+        x: Math.min(78, Math.max(2, x - 10)),
+        y: Math.min(95, Math.max(2, y - 1.8)),
+        width: 20,
+        height: 3.6,
       };
       setElements(prev => [...prev, newEl]);
       setSelectedElementId(newEl.id);
       setSelectedExistingId(null);
     } 
-    // 3. Annotate tool
+    // 4. Annotate tool
     else if (activeTool === 'annotate') {
-      saveHistoryBeforeChange();
-      const newEl: PlacedElement = {
-        id: baseId,
-        type: 'highlight',
-        annotateType: activeAnnotateType,
-        color: annotateColor,
-        pageNumber: currentPage,
-        x: Math.min(70, Math.max(5, x)),
-        y: Math.min(95, Math.max(5, y)),
-        width: 28,
-        height: activeAnnotateType === 'strikeout' || activeAnnotateType === 'underline' ? 0.8 : 3.5,
-      };
-      setElements(prev => [...prev, newEl]);
-      setSelectedElementId(newEl.id);
-      setSelectedExistingId(null);
+      if (activeAnnotateType === 'draw') {
+        // Click without drag places a small dot/stroke mark; dragging creates full freehand stroke in handlePageMouseDown
+        saveHistoryBeforeChange();
+        const newEl: PlacedElement = {
+          id: baseId,
+          type: 'highlight',
+          annotateType: 'draw',
+          color: annotateColor,
+          pageNumber: currentPage,
+          x: Math.max(1, x),
+          y: Math.max(1, y),
+          width: 4,
+          height: 1,
+          points: [{ x, y }, { x: Math.min(99, x + 3), y }],
+        };
+        setElements(prev => [...prev, newEl]);
+        setSelectedElementId(newEl.id);
+        setSelectedExistingId(null);
+      } else {
+        saveHistoryBeforeChange();
+        const isLineMark = activeAnnotateType === 'strikeout' || activeAnnotateType === 'underline';
+        const h = isLineMark ? 0.45 : 3.0;
+        const yOffset = activeAnnotateType === 'underline' ? 0.6 : -h / 2;
+        const newEl: PlacedElement = {
+          id: baseId,
+          type: 'highlight',
+          annotateType: activeAnnotateType,
+          color: annotateColor,
+          pageNumber: currentPage,
+          x: Math.min(72, Math.max(2, x - 12)),
+          y: Math.min(96, Math.max(2, y + yOffset)),
+          width: 24,
+          height: h,
+        };
+        setElements(prev => [...prev, newEl]);
+        setSelectedElementId(newEl.id);
+        setSelectedExistingId(null);
+      }
     } 
-    // 4. Shapes tool
+    // 5. Shapes tool
     else if (activeTool === 'shapes') {
       saveHistoryBeforeChange();
       const newEl: PlacedElement = {
@@ -2244,8 +2414,8 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
         type: 'shape',
         shapeType: activeShape,
         pageNumber: currentPage,
-        x: Math.min(75, Math.max(5, x)),
-        y: Math.min(90, Math.max(5, y)),
+        x: Math.min(75, Math.max(2, x - 10)),
+        y: Math.min(90, Math.max(2, y - 5)),
         width: activeShape === 'line' || activeShape === 'arrow' ? 20 : 22,
         height: activeShape === 'line' || activeShape === 'arrow' ? 10 : 12,
         color: '#e11d48',
@@ -2254,7 +2424,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
       setSelectedElementId(newEl.id);
       setSelectedExistingId(null);
     } 
-    // 5. Forms tool
+    // 6. Forms tool
     else if (activeTool === 'forms') {
       saveHistoryBeforeChange();
       if (activeFormType === 'symbol-x' || activeFormType === 'symbol-check' || activeFormType === 'symbol-bullet') {
@@ -2267,21 +2437,24 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           fontSize: 16,
           color: activeFormType === 'symbol-x' ? '#dc2626' : activeFormType === 'symbol-check' ? '#16a34a' : '#0f172a',
           pageNumber: currentPage,
-          x: Math.min(95, Math.max(5, x)),
-          y: Math.min(95, Math.max(5, y)),
+          x: Math.min(95, Math.max(2, x)),
+          y: Math.min(95, Math.max(2, y - 1)),
         };
         setElements(prev => [...prev, newEl]);
         setSelectedElementId(newEl.id);
       } else {
+        const w = activeFormType === 'multiline' ? 28 : activeFormType === 'dropdown' ? 24 : activeFormType === 'signature-box' ? 22 : activeFormType === 'checkbox' || activeFormType === 'radio' ? 4 : 18;
+        const h = activeFormType === 'multiline' ? 8 : activeFormType === 'signature-box' ? 6 : activeFormType === 'checkbox' || activeFormType === 'radio' ? 3.2 : 4;
         const newEl: PlacedElement = {
           id: baseId,
           type: 'form',
           formType: activeFormType as any,
           pageNumber: currentPage,
-          x: Math.min(90, Math.max(5, x)),
-          y: Math.min(95, Math.max(5, y)),
-          width: activeFormType === 'multiline' ? 28 : activeFormType === 'dropdown' ? 24 : activeFormType === 'signature-box' ? 22 : 18,
-          height: activeFormType === 'multiline' ? 8 : activeFormType === 'signature-box' ? 6 : 4,
+          x: Math.min(92, Math.max(2, x - w / 2)),
+          y: Math.min(95, Math.max(2, y - h / 2)),
+          width: w,
+          height: h,
+          text: activeFormType === 'dropdown' ? 'Option 1' : '',
           isChecked: true,
           options: ['Option 1', 'Option 2', 'Option 3'],
         };
@@ -2729,10 +2902,12 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             }
           });
 
-          // Also render placed elements (new text, signatures, shapes) on exportCanvas
+          // Also render placed elements (new text, whiteout, highlights, draw, shapes, stamps, symbols, forms) on exportCanvas
           elements.filter(el => el.pageNumber === currentPage).forEach(el => {
-            const elX = (el.x / pageDimensions.width) * exportCanvas.width;
-            const elY = (el.y / pageDimensions.height) * exportCanvas.height;
+            const elX = (el.x / 100) * exportCanvas.width;
+            const elY = (el.y / 100) * exportCanvas.height;
+            const elW = ((el.width || 20) / 100) * exportCanvas.width;
+            const elH = ((el.height || 4) / 100) * exportCanvas.height;
             if (el.type === 'text' && el.text) {
               eCtx.fillStyle = el.color || '#000000';
               const fStyle = el.isItalic ? 'italic ' : '';
@@ -2741,6 +2916,71 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               eCtx.font = `${fStyle}${fWeight}${fSize}px ${resolveCssFontFamily(el.fontFamily)}`;
               eCtx.textBaseline = 'top';
               eCtx.fillText(el.text, elX, elY);
+            } else if (el.type === 'whiteout') {
+              eCtx.fillStyle = '#ffffff';
+              eCtx.fillRect(elX, elY, elW, elH);
+            } else if (el.type === 'highlight') {
+              eCtx.save();
+              if (el.annotateType === 'draw' && el.points && el.points.length >= 2) {
+                eCtx.strokeStyle = el.color || '#facc15';
+                eCtx.lineWidth = Math.max(2, 2.5 * canvasScale);
+                eCtx.lineCap = 'round';
+                eCtx.lineJoin = 'round';
+                eCtx.beginPath();
+                el.points.forEach((pt, idx) => {
+                  const px = (pt.x / 100) * exportCanvas.width;
+                  const py = (pt.y / 100) * exportCanvas.height;
+                  if (idx === 0) eCtx.moveTo(px, py);
+                  else eCtx.lineTo(px, py);
+                });
+                eCtx.stroke();
+              } else {
+                eCtx.fillStyle = el.color || '#facc15';
+                eCtx.globalAlpha = el.annotateType === 'strikeout' || el.annotateType === 'underline' ? 0.9 : 0.4;
+                eCtx.fillRect(elX, elY, elW, Math.max(2, elH));
+              }
+              eCtx.restore();
+            } else if (el.type === 'shape') {
+              eCtx.save();
+              eCtx.strokeStyle = el.color || '#e11d48';
+              eCtx.lineWidth = Math.max(2, 2 * canvasScale);
+              if (el.shapeType === 'ellipse') {
+                eCtx.beginPath();
+                eCtx.ellipse(elX + elW / 2, elY + elH / 2, elW / 2, elH / 2, 0, 0, Math.PI * 2);
+                eCtx.stroke();
+              } else if (el.shapeType === 'line' || el.shapeType === 'arrow') {
+                eCtx.beginPath();
+                eCtx.moveTo(elX, elY + elH);
+                eCtx.lineTo(elX + elW, elY);
+                eCtx.stroke();
+              } else {
+                eCtx.strokeRect(elX, elY, elW, elH);
+              }
+              eCtx.restore();
+            } else if (el.type === 'symbol' && el.text) {
+              eCtx.fillStyle = el.color || '#000000';
+              eCtx.font = `bold ${Math.round((el.fontSize || 16) * canvasScale)}px Arial, sans-serif`;
+              eCtx.textBaseline = 'top';
+              eCtx.fillText(el.text, elX, elY);
+            } else if (el.type === 'form') {
+              eCtx.save();
+              eCtx.fillStyle = '#ffffff';
+              eCtx.strokeStyle = '#64748b';
+              eCtx.lineWidth = Math.max(1, canvasScale);
+              eCtx.fillRect(elX, elY, elW, elH);
+              eCtx.strokeRect(elX, elY, elW, elH);
+              if ((el.formType === 'checkbox' || el.formType === 'radio') && el.isChecked) {
+                eCtx.fillStyle = '#0891b2';
+                eCtx.font = `bold ${Math.round(Math.min(elW, elH) * 0.72)}px Arial, sans-serif`;
+                eCtx.textBaseline = 'middle';
+                eCtx.fillText(el.formType === 'radio' ? '●' : '✓', elX + elW * 0.25, elY + elH / 2);
+              } else if (el.text) {
+                eCtx.fillStyle = '#0f172a';
+                eCtx.font = `${Math.round(12 * canvasScale)}px Arial, sans-serif`;
+                eCtx.textBaseline = 'middle';
+                eCtx.fillText(el.text, elX + 4 * canvasScale, elY + elH / 2);
+              }
+              eCtx.restore();
             }
           });
 
@@ -2799,7 +3039,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
   }
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen bg-white flex flex-col overflow-x-hidden">
       {/* 1. TOP TITLE HEADER (EXACT MATCHING EDITEVERYTHING SCREENSHOT 1) */}
       <div className="bg-white text-center pt-6 pb-6 px-4">
         <h1 className="text-3xl sm:text-4xl font-black text-[#333333] tracking-tight inline-flex items-start justify-center gap-2">
@@ -2817,13 +3057,13 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
       <div className="flex-1 bg-[#e8e8e8] pt-4 pb-24 flex flex-col items-center w-full">
         
         {/* SEGMENTED TOP TOOLBAR CONTAINER */}
-        <div className="w-full max-w-5xl px-2 sm:px-4 flex items-center justify-between gap-2 overflow-x-auto custom-scrollbar no-scrollbar py-1">
+        <div className="w-full max-w-5xl px-2 sm:px-4 flex flex-wrap items-center justify-center sm:justify-between gap-2 overflow-visible py-1 relative z-40">
           
           {/* Segmented Button Group */}
-          <div className="flex items-center border border-[#4ca4e8] rounded bg-white shadow-2xs divide-x divide-[#4ca4e8] overflow-visible shrink-0">
+          <div className="relative flex flex-wrap items-center border border-[#4ca4e8] rounded bg-white shadow-2xs divide-x divide-[#4ca4e8] overflow-visible">
             
             {/* 1. TEXT TOOL + DROPDOWN (MATCHING SCREENSHOT 1) */}
-            <div className="relative toolbar-dropdown-container flex items-center h-full">
+            <div className="static sm:relative toolbar-dropdown-container flex items-center h-full">
               <button
                 type="button"
                 onClick={() => {
@@ -2891,7 +3131,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             </button>
 
             {/* 3. FORMS TOOL + DROPDOWN (MATCHING SCREENSHOT 1) */}
-            <div className="relative toolbar-dropdown-container">
+            <div className="static sm:relative toolbar-dropdown-container">
               <button
                 type="button"
                 onClick={(e) => {
@@ -2914,7 +3154,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               {openToolbarMenu === 'forms' && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-full left-0 mt-1 w-[290px] bg-white border border-slate-200 rounded-lg shadow-xl z-50 animate-in fade-in zoom-in-95 text-slate-700 overflow-hidden"
+                  className="absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 mt-1 w-[290px] max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-lg shadow-xl z-50 animate-in fade-in zoom-in-95 text-slate-700 overflow-hidden"
                 >
                   {/* Section A: ADD TEXT AND SYMBOLS */}
                   <div className="bg-[#fcfcfc] px-3.5 pt-2.5 pb-1">
@@ -3125,7 +3365,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             </div>
 
             {/* 4. IMAGES TOOL + DROPDOWN */}
-            <div className="relative toolbar-dropdown-container">
+            <div className="static sm:relative toolbar-dropdown-container">
               <button
                 type="button"
                 onClick={(e) => {
@@ -3148,7 +3388,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               {openToolbarMenu === 'images' && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-full left-0 mt-1 w-64 bg-white border border-slate-200 rounded-md shadow-lg p-3 z-50 animate-in fade-in zoom-in-95 text-slate-700"
+                  className="absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 mt-1 w-64 max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-md shadow-lg p-3 z-50 animate-in fade-in zoom-in-95 text-slate-700"
                 >
                   <div className="mb-2.5">
                     <div className="p-2 border border-slate-200 rounded flex items-center justify-between bg-slate-50">
@@ -3203,7 +3443,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             </div>
 
             {/* 5. SIGN TOOL + DROPDOWN */}
-            <div className="relative toolbar-dropdown-container">
+            <div className="static sm:relative toolbar-dropdown-container">
               <button
                 type="button"
                 onClick={(e) => {
@@ -3226,7 +3466,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               {openToolbarMenu === 'sign' && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-full left-0 mt-1 w-64 bg-white border border-slate-200 rounded-md shadow-lg p-3 z-50 animate-in fade-in zoom-in-95 text-slate-700"
+                  className="absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 mt-1 w-64 max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-md shadow-lg p-3 z-50 animate-in fade-in zoom-in-95 text-slate-700"
                 >
                   {savedSignatures.map((sig) => (
                     <div key={sig.id} className="mb-2 p-1.5 border border-slate-200 rounded flex items-center justify-between bg-slate-50 hover:bg-sky-50 transition cursor-pointer">
@@ -3282,7 +3522,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             </button>
 
             {/* 7. ANNOTATE TOOL + DROPDOWN */}
-            <div className="relative toolbar-dropdown-container">
+            <div className="static sm:relative toolbar-dropdown-container">
               <button
                 type="button"
                 onClick={(e) => {
@@ -3305,7 +3545,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               {openToolbarMenu === 'annotate' && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-full left-0 mt-1 w-64 bg-white border border-slate-200 rounded-md shadow-lg p-3 z-50 animate-in fade-in zoom-in-95 text-slate-700 text-xs"
+                  className="absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 mt-1 w-64 max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-md shadow-lg p-3 z-50 animate-in fade-in zoom-in-95 text-slate-700 text-xs"
                 >
                   <div className="flex items-center justify-between pb-2 border-b border-slate-100 mb-2">
                     <div className="flex items-center gap-1.5">
@@ -3465,7 +3705,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             </div>
 
             {/* 8. SHAPES TOOL + DROPDOWN */}
-            <div className="relative toolbar-dropdown-container">
+            <div className="static sm:relative toolbar-dropdown-container">
               <button
                 type="button"
                 onClick={(e) => {
@@ -3488,7 +3728,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               {openToolbarMenu === 'shapes' && (
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="absolute top-full left-0 mt-1 w-40 bg-white border border-slate-200 rounded-md shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 text-xs text-slate-700"
+                  className="absolute top-full left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 mt-1 w-40 max-w-[calc(100vw-24px)] bg-white border border-slate-200 rounded-md shadow-lg py-1 z-50 animate-in fade-in zoom-in-95 text-xs text-slate-700"
                 >
                   <button
                     type="button"
@@ -3856,20 +4096,65 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
           </div>
         )}
 
+        {/* Active Tool Contextual Tip */}
+        {activeTool !== 'text' && (
+          <div className="mb-1.5 mx-2 max-w-[calc(100vw-24px)] px-3 py-1 rounded-xl sm:rounded-full bg-sky-50 border border-sky-200 text-[11px] sm:text-xs font-medium text-sky-800 flex flex-wrap items-center justify-center text-center gap-x-2 gap-y-0.5 shadow-2xs">
+            <span>
+              {activeTool === 'links'
+                ? 'Links tool active: Click anywhere on the page to add a clickable hyperlink area.'
+                : activeTool === 'whiteout'
+                ? 'Whiteout tool active: Click anywhere (even over text) to place a whiteout mask. Drag corners to resize.'
+                : activeTool === 'annotate' && activeAnnotateType === 'draw'
+                ? 'Freehand Draw active: Click and drag anywhere on the page to draw.'
+                : activeTool === 'annotate'
+                ? `Annotate (${activeAnnotateType}) active: Click over any text to mark it.`
+                : activeTool === 'forms'
+                ? `Forms (${activeFormType}) active: Click anywhere on the page to place it.`
+                : activeTool === 'shapes'
+                ? `Shapes (${activeShape}) active: Click anywhere to place a shape.`
+                : 'Click on the document to place the selected element.'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveTool('text')}
+              className="text-sky-600 hover:text-sky-900 font-bold underline cursor-pointer shrink-0"
+            >
+              Back to Text
+            </button>
+          </div>
+        )}
+
         {/* 4. MAIN DOCUMENT CANVAS & INTERACTIVE EXISTING TEXT EDITING */}
       <div className="w-full px-2 sm:px-4 overflow-x-auto custom-scrollbar">
         <div
           ref={pageContainerRef}
+          onMouseDown={handlePageMouseDown}
           onClick={handlePageClick}
           style={{
             width: `${(pageDimensions.width * zoom) / 100}px`,
             height: `${(pageDimensions.height * zoom) / 100}px`,
             minHeight: `${(pageDimensions.height * zoom) / 100}px`,
           }}
-          className="relative mx-auto bg-white shadow-2xl rounded-sm border border-slate-300 select-none transition-all shrink-0 cursor-text my-2 overflow-visible"
+          className={`relative mx-auto bg-white shadow-2xl rounded-sm border border-slate-300 select-none transition-all shrink-0 my-2 overflow-visible ${
+            activeTool === 'text' ? 'cursor-text' : 'cursor-crosshair'
+          }`}
         >
           {/* Background PDF.js Canvas Rendering the Real Document */}
           <canvas ref={bgCanvasRef} className="block pointer-events-none w-full h-full" />
+
+          {/* Live Freehand Draw Draft Stroke */}
+          {freehandDraft && freehandDraft.length >= 2 && (
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full pointer-events-none z-40">
+              <polyline
+                fill="none"
+                stroke={annotateColor}
+                strokeWidth="0.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={freehandDraft.map(p => `${p.x},${p.y}`).join(' ')}
+              />
+            </svg>
+          )}
 
           {/* 4A. PERMANENT WHITEOUT MASKS OVER ORIGINAL CANVAS TEXT FOR EDITED/DELETED/ACTIVE LINES */}
           {/* Matches exact background color to prevent ugly white boxes on colored PDFs */}
@@ -3952,14 +4237,19 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
             const effectiveTextColor = line.color || (line.bgColor && isColorDark(line.bgColor) ? '#ffffff' : '#000000');
             const effectiveBgColor = line.bgColor || '#ffffff';
             const scaledSpacingPx = line.letterSpacing ? (line.letterSpacing * zoom) / 100 : 0;
+            const scaledWordSpacingPx = line.wordSpacing ? (line.wordSpacing * zoom) / 100 : 0;
+            const spaceCount = (line.text.match(/ /g) || []).length;
             const liveMeasuredW = measureCssTextLayout(line.text, line.fontSize, line.fontFamily, line.isBold, line.isItalic).width
-              + Math.max(0, line.text.length - 1) * (line.letterSpacing || 0);
+              + Math.max(0, line.text.length - 1) * (line.letterSpacing || 0)
+              + spaceCount * (line.wordSpacing || 0);
             const scaledInputW = Math.max(line.domWidth, liveMeasuredW + line.fontSize * 0.75) * (zoom / 100);
+            const isTextToolActive = activeTool === 'text';
 
             return (
               <div
                 key={line.id}
                 onClick={(e) => {
+                  if (!isTextToolActive) return;
                   e.stopPropagation();
                   setSelectedExistingId(line.id);
                   setSelectedElementId(null);
@@ -3971,11 +4261,11 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                   minWidth: `${(line.domWidth * zoom) / 100}px`,
                   height: `${(line.domHeight * zoom) / 100}px`,
                 }}
-                className={`existing-text-item cursor-text ${
+                className={`existing-text-item ${isTextToolActive ? 'cursor-text pointer-events-auto' : 'pointer-events-none'} ${
                   isSelected ? 'z-40' : line.isEdited ? 'z-20' : 'z-10'
                 } ${isMatchedInFind ? 'ring-2 ring-amber-400 bg-amber-100/40 rounded-xs' : ''}`}
               >
-                {isSelected ? (
+                {isSelected && isTextToolActive ? (
                   /* 1. SELECTED ACTIVE STATE (MATCHING SHASHANK SINGH IN OFFICIAL EDITEVERYTHING) */
                   <div className="relative w-full h-full">
                     {/* Floating Contextual Toolbar Pill right above the line */}
@@ -3998,6 +4288,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                             domHeight: nextH,
                             heightPercent: (nextH / pageDimensions.height) * 100,
                             letterSpacing: 0,
+                            wordSpacing: 0,
                             isEdited: true,
                           };
                         }));
@@ -4018,6 +4309,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                             domHeight: nextH,
                             heightPercent: (nextH / pageDimensions.height) * 100,
                             letterSpacing: 0,
+                            wordSpacing: 0,
                             isEdited: true,
                           };
                         }));
@@ -4034,6 +4326,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                             domHeight: nextH,
                             heightPercent: (nextH / pageDimensions.height) * 100,
                             letterSpacing: 0,
+                            wordSpacing: 0,
                             isEdited: true,
                           };
                         }));
@@ -4043,8 +4336,21 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                         setExistingLines(prev => prev.map(l => l.id === line.id ? { ...l, color: c, isEdited: true } : l));
                       }}
                       onAddLink={() => {
-                        const url = window.prompt('Enter hyperlink URL (e.g. https://example.com):');
-                        if (url) alert(`Hyperlink added: ${url}`);
+                        const url = window.prompt('Enter hyperlink URL (e.g. https://example.com):', 'https://');
+                        if (url && url.trim() && url.trim() !== 'https://') {
+                          saveHistoryBeforeChange();
+                          const normalized = /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
+                          setElements(prev => [...prev, {
+                            id: 'link_' + Date.now(),
+                            type: 'link',
+                            pageNumber: currentPage,
+                            x: line.leftPercent,
+                            y: line.topPercent,
+                            width: Math.max(10, line.widthPercent),
+                            height: Math.max(2.5, line.heightPercent),
+                            url: normalized,
+                          }]);
+                        }
                       }}
                       onStartDrag={(e) => handleStartDrag(e, 'existing', line.id)}
                       onDuplicate={() => handleDuplicateExisting(line)}
@@ -4113,6 +4419,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                           fontWeight: line.isBold ? 'bold' : 'normal',
                           fontStyle: line.isItalic ? 'italic' : 'normal',
                           letterSpacing: scaledSpacingPx ? `${scaledSpacingPx}px` : undefined,
+                          wordSpacing: scaledWordSpacingPx ? `${scaledWordSpacingPx}px` : undefined,
                           fontVariantLigatures: 'none',
                           backgroundColor: 'transparent',
                           width: `${scaledInputW}px`,
@@ -4129,6 +4436,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                   /* 2. EDITED BUT UNSELECTED STATE: Exact 100% pixel-perfect position match */
                   <div
                     onClick={(e) => {
+                      if (!isTextToolActive) return;
                       e.stopPropagation();
                       setSelectedExistingId(line.id);
                       setSelectedElementId(null);
@@ -4150,6 +4458,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                         fontWeight: line.isBold ? 'bold' : 'normal',
                         fontStyle: line.isItalic ? 'italic' : 'normal',
                         letterSpacing: scaledSpacingPx ? `${scaledSpacingPx}px` : undefined,
+                        wordSpacing: scaledWordSpacingPx ? `${scaledWordSpacingPx}px` : undefined,
                         fontVariantLigatures: 'none',
                         minWidth: `${line.domWidth * (zoom / 100)}px`,
                         height: '100%',
@@ -4165,6 +4474,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                   /* 3. UNTOUCHED HOVER STATE (MATCHING 5GE IN EDITEVERYTHING: LIGHT-BLUE DASHED BOX) */
                   <div
                     onClick={(e) => {
+                      if (!isTextToolActive) return;
                       e.stopPropagation();
                       setSelectedExistingId(line.id);
                       setSelectedElementId(null);
@@ -4173,10 +4483,12 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                       width: '100%',
                       height: '100%',
                     }}
-                    className={`border hover:border-dashed hover:border-[#38bdf8] hover:bg-sky-50/15 rounded-xs cursor-text pointer-events-auto touch-manipulation ${
+                    className={`border hover:border-dashed hover:border-[#38bdf8] hover:bg-sky-50/15 rounded-xs touch-manipulation ${
+                      isTextToolActive ? 'cursor-text pointer-events-auto' : 'pointer-events-none'
+                    } ${
                       isImageEditorMode || isOriginalImageFile ? 'border-dashed border-sky-400/30' : 'border-transparent'
                     }`}
-                    title="Click to edit text"
+                    title={isTextToolActive ? 'Click to edit text' : undefined}
                   />
                 )}
               </div>
@@ -4298,32 +4610,40 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               return (
                 <div
                   key={el.id}
-                  onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); }}
+                  onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); setSelectedExistingId(null); }}
                   onMouseDown={(e) => {
-                    if ((e.target as HTMLElement).closest('.action-btn')) return;
+                    if ((e.target as HTMLElement).closest('.action-btn') || (e.target as HTMLElement).closest('.resize-handle')) return;
                     handleStartDrag(e, 'element', el.id);
                   }}
                   style={{
                     left: `${el.x}%`,
                     top: `${el.y}%`,
-                    width: `${el.width || 24}%`,
-                    height: `${el.height || 5}%`,
+                    width: `${el.width || 20}%`,
+                    height: `${el.height || 3.6}%`,
                   }}
-                  className={`placed-element-item absolute bg-white shadow-xs border border-slate-300 cursor-move rounded z-20 ${
-                    isSelected ? 'ring-2 ring-sky-500' : 'hover:ring-1 hover:ring-slate-400'
+                  className={`placed-element-item absolute bg-white cursor-move rounded-xs z-20 ${
+                    isSelected ? 'ring-2 ring-sky-500 border border-sky-400 shadow-sm' : 'border border-dashed border-slate-300/60 hover:border-sky-400'
                   }`}
                 >
                   {isSelected && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        saveHistoryBeforeChange();
-                        setElements(elements.filter(item => item.id !== el.id));
-                      }}
-                      className="action-btn absolute -top-3 -right-3 p-1 bg-rose-500 text-white rounded-full shadow hover:bg-rose-600 cursor-pointer"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
+                    <>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          saveHistoryBeforeChange();
+                          setElements(elements.filter(item => item.id !== el.id));
+                        }}
+                        className="action-btn absolute -top-3 -right-3 p-1 bg-rose-500 text-white rounded-full shadow hover:bg-rose-600 cursor-pointer"
+                        title="Delete whiteout"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                      <div
+                        onMouseDown={(e) => handleStartResize(e, el.id)}
+                        className="resize-handle absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-[#00bed6] border-2 border-white rounded-full shadow cursor-se-resize"
+                        title="Drag to resize whiteout"
+                      />
+                    </>
                   )}
                 </div>
               );
@@ -4566,13 +4886,49 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               );
             }
 
-            // 6H. Annotation (Highlight, Strike out, Underline - Screenshot 5)
+            // 6H. Annotation (Highlight, Strike out, Underline, Freehand Draw)
             if (el.type === 'highlight' && showAnnotations) {
+              if (el.annotateType === 'draw' && el.points && el.points.length >= 2) {
+                return (
+                  <div
+                    key={el.id}
+                    onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); setSelectedExistingId(null); }}
+                    className={`placed-element-item absolute inset-0 pointer-events-none ${isSelected ? 'z-30' : 'z-20'}`}
+                  >
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full overflow-visible pointer-events-none">
+                      <polyline
+                        fill="none"
+                        stroke={el.color || '#facc15'}
+                        strokeWidth="0.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="pointer-events-auto cursor-pointer"
+                        points={el.points.map(p => `${p.x},${p.y}`).join(' ')}
+                        onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); setSelectedExistingId(null); }}
+                      />
+                    </svg>
+                    {isSelected && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          saveHistoryBeforeChange();
+                          setElements(elements.filter(item => item.id !== el.id));
+                        }}
+                        style={{ left: `${el.x}%`, top: `${el.y}%` }}
+                        className="action-btn pointer-events-auto absolute -translate-x-1/2 -translate-y-full p-1 bg-rose-500 text-white rounded-full shadow hover:bg-rose-600 cursor-pointer"
+                        title="Delete drawing"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                );
+              }
               const isLineAnnotation = el.annotateType === 'strikeout' || el.annotateType === 'underline';
               return (
                 <div
                   key={el.id}
-                  onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); }}
+                  onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); setSelectedExistingId(null); }}
                   onMouseDown={(e) => {
                     if ((e.target as HTMLElement).closest('.action-btn') || (e.target as HTMLElement).closest('.resize-handle')) return;
                     handleStartDrag(e, 'element', el.id);
@@ -4580,8 +4936,8 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                   style={{
                     left: `${el.x}%`,
                     top: `${el.y}%`,
-                    width: `${el.width || 28}%`,
-                    height: `${el.height || (isLineAnnotation ? 0.8 : 3.5)}%`,
+                    width: `${el.width || 24}%`,
+                    height: `${el.height || (isLineAnnotation ? 0.45 : 3.0)}%`,
                     backgroundColor: el.color || '#facc15',
                   }}
                   className={`placed-element-item absolute cursor-move z-20 ${
@@ -4610,12 +4966,12 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
               );
             }
 
-            // 6I. Form Fields (Text field, Text multiline, Dropdown, Radio, Checkbox, Signature Box - Screenshot 2)
-            if (el.type === 'form') {
+            // 6H-2. Links (Clickable Hyperlink Hotspot)
+            if (el.type === 'link') {
               return (
                 <div
                   key={el.id}
-                  onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); }}
+                  onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); setSelectedExistingId(null); }}
                   onMouseDown={(e) => {
                     if ((e.target as HTMLElement).closest('.action-btn') || (e.target as HTMLElement).closest('.resize-handle')) return;
                     handleStartDrag(e, 'element', el.id);
@@ -4623,7 +4979,78 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                   style={{
                     left: `${el.x}%`,
                     top: `${el.y}%`,
-                    width: `${el.width || 20}%`,
+                    width: `${el.width || 22}%`,
+                    height: `${el.height || 3.5}%`,
+                  }}
+                  className={`placed-element-item absolute cursor-move z-25 rounded border-2 border-dashed bg-sky-400/15 transition ${
+                    isSelected ? 'border-sky-600 ring-2 ring-sky-400/50' : 'border-sky-500/70 hover:bg-sky-400/25'
+                  }`}
+                  title={`Link: ${el.url || ''}`}
+                >
+                  <div className="absolute -top-7 left-0 flex items-center gap-1 z-30">
+                    <div className="max-w-[190px] truncate px-1.5 py-0.5 rounded bg-sky-600 text-white text-[10px] font-medium flex items-center gap-1 shadow-xs">
+                      <Link2 className="w-2.5 h-2.5 shrink-0" />
+                      <span className="truncate">{el.url}</span>
+                    </div>
+                    {isSelected && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const next = window.prompt('Edit destination URL:', el.url || 'https://');
+                            if (next && next.trim()) {
+                              saveHistoryBeforeChange();
+                              const norm = /^https?:\/\//i.test(next.trim()) ? next.trim() : `https://${next.trim()}`;
+                              setElements(prev => prev.map(item => item.id === el.id ? { ...item, url: norm } : item));
+                            }
+                          }}
+                          className="action-btn px-1.5 py-0.5 bg-white border border-sky-500 text-sky-700 rounded text-[10px] font-bold shadow-xs hover:bg-sky-50 cursor-pointer shrink-0"
+                          title="Edit URL"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            saveHistoryBeforeChange();
+                            setElements(elements.filter(item => item.id !== el.id));
+                          }}
+                          className="action-btn p-1 bg-rose-500 text-white rounded-full shadow hover:bg-rose-600 cursor-pointer shrink-0"
+                          title="Delete link"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  {isSelected && (
+                    <div
+                      onMouseDown={(e) => handleStartResize(e, el.id)}
+                      className="resize-handle absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 bg-[#00bed6] border-2 border-white rounded-full shadow cursor-se-resize"
+                      title="Drag to resize link area"
+                    />
+                  )}
+                </div>
+              );
+            }
+
+            // 6I. Interactive Form Fields (Text field, Multiline, Dropdown, Radio, Checkbox, Signature Box)
+            if (el.type === 'form') {
+              return (
+                <div
+                  key={el.id}
+                  onClick={(e) => { e.stopPropagation(); setSelectedElementId(el.id); setSelectedExistingId(null); }}
+                  onMouseDown={(e) => {
+                    const tag = (e.target as HTMLElement).tagName;
+                    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement).closest('.action-btn') || (e.target as HTMLElement).closest('.resize-handle') || (e.target as HTMLElement).closest('.form-toggle-btn')) return;
+                    handleStartDrag(e, 'element', el.id);
+                  }}
+                  style={{
+                    left: `${el.x}%`,
+                    top: `${el.y}%`,
+                    width: `${el.width || 18}%`,
                     height: `${el.height || 4}%`,
                   }}
                   className={`placed-element-item absolute cursor-move z-25 bg-white rounded border ${
@@ -4631,34 +5058,85 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                   }`}
                 >
                   {el.formType === 'radio' ? (
-                    <div className="w-full h-full flex items-center justify-center p-1">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedElementId(el.id);
+                        saveHistoryBeforeChange();
+                        setElements(prev => prev.map(item => item.id === el.id ? { ...item, isChecked: !item.isChecked } : item));
+                      }}
+                      className="form-toggle-btn w-full h-full flex items-center justify-center p-1 cursor-pointer"
+                      title="Click to toggle radio button"
+                    >
                       <div className="w-4 h-4 rounded-full border-2 border-slate-700 flex items-center justify-center">
                         {el.isChecked && <div className="w-2 h-2 rounded-full bg-slate-800" />}
                       </div>
-                    </div>
+                    </button>
                   ) : el.formType === 'checkbox' ? (
-                    <div className="w-full h-full flex items-center justify-center p-1">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedElementId(el.id);
+                        saveHistoryBeforeChange();
+                        setElements(prev => prev.map(item => item.id === el.id ? { ...item, isChecked: !item.isChecked } : item));
+                      }}
+                      className="form-toggle-btn w-full h-full flex items-center justify-center p-1 cursor-pointer"
+                      title="Click to toggle checkbox"
+                    >
                       <div className="w-4 h-4 border-2 border-slate-700 rounded-xs flex items-center justify-center text-[#0891b2] font-bold text-xs">
                         {el.isChecked ? '✓' : ''}
                       </div>
-                    </div>
+                    </button>
                   ) : el.formType === 'dropdown' ? (
-                    <div className="w-full h-full flex items-center justify-between px-2 bg-slate-50 text-[11px] text-slate-700">
-                      <span>Select option...</span>
-                      <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
-                    </div>
+                    <select
+                      value={el.text || 'Option 1'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        saveHistoryBeforeChange();
+                        setElements(prev => prev.map(item => item.id === el.id ? { ...item, text: val } : item));
+                      }}
+                      className="w-full h-full px-1.5 bg-slate-50 text-[11px] text-slate-700 border-0 outline-none cursor-pointer rounded"
+                    >
+                      {(el.options || ['Option 1', 'Option 2', 'Option 3']).map(opt => (
+                        <option key={opt} value={opt}>{opt}</option>
+                      ))}
+                    </select>
                   ) : el.formType === 'signature-box' ? (
-                    <div className="w-full h-full border-2 border-dashed border-sky-400 bg-sky-50/30 flex items-center justify-center text-sky-700 font-serif italic text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedElementId(el.id);
+                        setShowSigModal(true);
+                      }}
+                      className="form-toggle-btn w-full h-full border-2 border-dashed border-sky-400 bg-sky-50/30 flex items-center justify-center text-sky-700 font-serif italic text-xs font-semibold cursor-pointer hover:bg-sky-50"
+                      title="Click to add signature"
+                    >
                       Sign here
-                    </div>
+                    </button>
                   ) : el.formType === 'multiline' ? (
-                    <div className="w-full h-full p-1.5 bg-slate-50 text-[11px] text-slate-400 font-sans">
-                      Multiline text...
-                    </div>
+                    <textarea
+                      value={el.text || ''}
+                      placeholder="Multiline text..."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setElements(prev => prev.map(item => item.id === el.id ? { ...item, text: val } : item));
+                      }}
+                      className="w-full h-full p-1 bg-slate-50/70 text-[11px] text-slate-800 placeholder:text-slate-400 font-sans border-0 outline-none resize-none cursor-text rounded"
+                    />
                   ) : (
-                    <div className="w-full h-full flex items-center px-2 bg-slate-50 text-[11px] text-slate-400 font-sans">
-                      Text field...
-                    </div>
+                    <input
+                      type="text"
+                      value={el.text || ''}
+                      placeholder="Text field..."
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setElements(prev => prev.map(item => item.id === el.id ? { ...item, text: val } : item));
+                      }}
+                      className="w-full h-full px-1.5 bg-slate-50/70 text-[11px] text-slate-800 placeholder:text-slate-400 font-sans border-0 outline-none cursor-text rounded"
+                    />
                   )}
 
                   {isSelected && (

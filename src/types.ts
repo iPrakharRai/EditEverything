@@ -28,13 +28,15 @@ export interface PDFPageInfo {
 
 export interface PlacedElement {
   id: string;
-  type: 'text' | 'signature' | 'image' | 'whiteout' | 'shape' | 'form' | 'highlight' | 'stamp' | 'symbol';
+  type: 'text' | 'signature' | 'image' | 'whiteout' | 'shape' | 'form' | 'highlight' | 'stamp' | 'symbol' | 'link';
   pageNumber: number;
   x: number; // in percentage of page or points
   y: number;
   width?: number;
   height?: number;
   text?: string;
+  url?: string;
+  points?: Array<{ x: number; y: number }>;
   fontSize?: number;
   fontFamily?: string;
   color?: string;
