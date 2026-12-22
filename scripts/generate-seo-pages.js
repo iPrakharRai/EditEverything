@@ -8,6 +8,16 @@ const distDir = path.resolve(__dirname, '../dist');
 const indexHtmlPath = path.join(distDir, 'index.html');
 
 const BASE_URL = 'https://www.editeverything.online';
+const toolGuidesPath = path.resolve(__dirname, '../src/data/toolGuides.json');
+const TOOL_GUIDES = JSON.parse(fs.readFileSync(toolGuidesPath, 'utf-8'));
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 const TOOL_SEO_MAP = {
   'edit': {
@@ -354,6 +364,7 @@ const TOOL_SEO_MAP = {
     title: 'About EditEverything - 26 Free Client-Side PDF Tools',
     description: 'Learn how EditEverything runs 26 free PDF and image tools locally inside your browser using WebAssembly and HTML5 Canvas with zero file uploads.',
     canonical: `${BASE_URL}/about`,
+    keywords: 'about EditEverything, Prakhar Rai, client-side PDF tools, WebAssembly PDF editor, zero-upload PDF suite, editeverything.online',
     detail: 'EditEverything (www.editeverything.online) is an independent suite of 26 free client-side PDF and image tools built by Prakhar Rai in India. Every tool processes files inside your browser tab via PDF.js, pdf-lib, Tesseract.js WebAssembly, and HTML5 Canvas with zero cloud queues and zero watermarks.',
     howTo: [
       'Pick any of the 26 PDF or image tools directly in your browser without registration.',
@@ -367,6 +378,7 @@ const TOOL_SEO_MAP = {
     title: 'Privacy & Zero-Upload Security | EditEverything',
     description: 'Verify how EditEverything processes PDFs and images locally in browser memory with zero file uploads and transparent anonymous GA4 page metrics.',
     canonical: `${BASE_URL}/privacy-security`,
+    keywords: 'EditEverything privacy policy, zero upload PDF security, verify client-side PDF processing, offline PDF editor privacy',
     detail: 'Every PDF, photo, signature, and password processed on EditEverything stays strictly inside local browser memory. You can verify zero uploads yourself using Chrome DevTools (Network tab) or Airplane Mode. Production pages load Google Analytics 4 (G-L3L9B115H1) solely for anonymous aggregate page/event counts, never file contents or PII.',
     howTo: [
       'Open DevTools (F12 -> Network) or enable Airplane Mode after any tool loads.',
@@ -376,7 +388,100 @@ const TOOL_SEO_MAP = {
   },
 };
 
-function buildToolJsonLd(toolId, meta) {
+function buildInfoJsonLd(pageId, meta) {
+  const isAbout = pageId === 'about';
+  const pageNode = isAbout
+    ? {
+        '@type': 'AboutPage',
+        '@id': `${meta.canonical}#webpage`,
+        url: meta.canonical,
+        name: meta.title,
+        description: meta.description,
+        inLanguage: 'en',
+        isPartOf: { '@id': `${BASE_URL}/#website` },
+        mainEntity: { '@id': `${BASE_URL}/#organization` },
+        author: { '@id': `${BASE_URL}/#person` },
+      }
+    : {
+        '@type': 'WebPage',
+        '@id': `${meta.canonical}#webpage`,
+        url: meta.canonical,
+        name: meta.title,
+        description: meta.description,
+        inLanguage: 'en',
+        isPartOf: { '@id': `${BASE_URL}/#website` },
+        publisher: { '@id': `${BASE_URL}/#organization` },
+      };
+
+  const graph = [
+    pageNode,
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'EditEverything',
+          item: `${BASE_URL}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: meta.name,
+          item: meta.canonical,
+        },
+      ],
+    },
+  ];
+
+  if (!isAbout) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'How can I verify that EditEverything never uploads my PDF or image files?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Open DevTools (F12 -> Network tab) or turn on Airplane Mode after a tool finishes loading, then edit or compress a sample file. Zero HTTP POST requests carrying file bytes leave your browser.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'What analytics or local storage does EditEverything use?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Production pages use Google Analytics 4 (G-L3L9B115H1) only for anonymous aggregate page views and basic counts, plus editeverything_lang in localStorage for your selected language. Document text and files never leave your browser.',
+          },
+        },
+      ],
+    });
+  }
+
+  return `<script type="application/ld+json">\n${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2)}\n    </script>`;
+}
+
+function buildToolJsonLd(toolId, meta, guide) {
+  const faqItems = (guide?.faqs && guide.faqs.length > 0)
+    ? guide.faqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      }))
+    : [
+        {
+          '@type': 'Question',
+          name: `How do I use ${meta.name} on EditEverything?`,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: meta.howTo.join(' '),
+          },
+        },
+      ];
+
   const schema = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -428,24 +533,7 @@ function buildToolJsonLd(toolId, meta) {
       },
       {
         '@type': 'FAQPage',
-        mainEntity: [
-          {
-            '@type': 'Question',
-            name: `How do I use ${meta.name} on EditEverything?`,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: meta.howTo.join(' '),
-            },
-          },
-          {
-            '@type': 'Question',
-            name: `Is ${meta.name} free and private?`,
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: `Yes. EditEverything processes your files 100% locally inside your browser using WebAssembly. Nothing is uploaded to external servers, and there are no watermarks or registration required.`,
-            },
-          },
-        ],
+        mainEntity: faqItems,
       },
     ],
   };
@@ -460,8 +548,8 @@ function buildHomepageSemanticHtml() {
     .filter(([id]) => !INFO_PAGE_IDS.has(id))
     .map(([id, t]) => `
       <a href="/${id}" class="block p-5 bg-white border border-slate-200 rounded-2xl hover:border-cyan-400 transition">
-        <h3 class="text-lg font-bold text-slate-800 mb-1.5">${t.name}</h3>
-        <p class="text-sm text-slate-600">${t.description}</p>
+        <h3 class="text-lg font-bold text-slate-800 mb-1.5">${escapeHtml(t.name)}</h3>
+        <p class="text-sm text-slate-600">${escapeHtml(t.description)}</p>
       </a>`)
     .join('\n');
 
@@ -479,6 +567,8 @@ function buildHomepageSemanticHtml() {
             <a href="/merge">Merge</a>
             <a href="/invert-pdf">Invert PDF</a>
             <a href="/image-text-editor">Edit Image Text (OCR)</a>
+            <a href="/about">About</a>
+            <a href="/privacy-security">Privacy</a>
           </nav>
         </div>
       </header>
@@ -489,7 +579,7 @@ function buildHomepageSemanticHtml() {
             Easy, pleasant and productive PDF &amp; Image editor &amp; tools
           </h1>
           <p class="text-lg text-slate-600 max-w-3xl mx-auto mb-8">
-            EditEverything (editeverything.online) is a free, 100% private online PDF and image editor. Edit existing text directly in PDFs and images with AI OCR, invert dark PDFs to clean white, merge, split, compress, and sign files with zero server uploads.
+            EditEverything (editeverything.online) is a free, 100% private online PDF and image editor. Edit existing text directly in PDFs and images with AI OCR, invert dark PDFs to clean white, merge, split, compress, convert PDF/JPG, number pages, and sign files with zero server uploads.
           </p>
           <div class="flex flex-wrap justify-center gap-3">
             <a href="/edit" class="px-6 py-3 rounded-xl bg-cyan-600 text-white font-bold">Open PDF Editor</a>
@@ -509,9 +599,13 @@ function buildHomepageSemanticHtml() {
 
         <section class="bg-slate-50 border border-slate-200 rounded-2xl p-8">
           <h2 class="text-2xl font-bold text-slate-800 mb-3">100% Private Browser Processing</h2>
-          <p class="text-slate-600 text-sm leading-relaxed">
-            Every EditEverything tool processes your PDFs and images directly inside your own browser using WebAssembly and HTML5 Canvas. Your documents never leave your device.
+          <p class="text-slate-600 text-sm leading-relaxed mb-4">
+            Every EditEverything tool processes your PDFs and images directly inside your own browser using WebAssembly (PDF.js, pdf-lib, Tesseract.js) and HTML5 Canvas. Your documents never leave your device.
           </p>
+          <div class="flex flex-wrap gap-4 text-sm font-semibold">
+            <a href="/about" class="text-cyan-700 underline">About EditEverything &amp; Architecture</a>
+            <a href="/privacy-security" class="text-cyan-700 underline">Verify Zero-Upload Privacy Yourself</a>
+          </div>
         </section>
       </main>
 
@@ -529,8 +623,92 @@ function buildHomepageSemanticHtml() {
 function buildSemanticInfoHtml(pageId, meta) {
   const toolLinks = Object.entries(TOOL_SEO_MAP)
     .filter(([id]) => !INFO_PAGE_IDS.has(id))
-    .map(([id, t]) => `<li><a href="/${id}" class="text-cyan-700 hover:text-cyan-900 font-medium text-sm underline">${t.name}</a></li>`)
+    .map(([id, t]) => `<li><a href="/${id}" class="text-cyan-700 hover:text-cyan-900 font-medium text-sm underline">${escapeHtml(t.name)}</a></li>`)
     .join('\n');
+
+  const bodyContent = pageId === 'about'
+    ? `
+        <span class="inline-block text-xs font-bold uppercase tracking-wider text-cyan-700 bg-cyan-50 px-3 py-1 rounded-full mb-3">About EditEverything</span>
+        <h1 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">${escapeHtml(meta.h1)}</h1>
+        <p class="text-base sm:text-lg text-slate-600 leading-relaxed mb-6">${escapeHtml(meta.description)}</p>
+        <p class="text-sm sm:text-base text-slate-700 leading-relaxed mb-8">
+          EditEverything (<strong>www.editeverything.online</strong>) is an independent suite of <strong>26 free client-side PDF and image tools</strong> built by <strong>Prakhar Rai</strong> in India. Instead of uploading bank statements, exam photos, handwritten signatures, or confidential legal agreements to remote cloud queues, every operation runs locally inside your browser tab via WebAssembly and HTML5 Canvas with zero daily caps and zero watermarks.
+        </p>
+
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <h2 class="text-lg font-black text-slate-800">26 Free Tools</h2>
+            <p class="text-xs text-slate-600 mt-1">Full access across editing, conversion, organization, OCR, and legal stamping with no login walls or exported watermarks.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <h2 class="text-lg font-black text-slate-800">WASM + Canvas Stack</h2>
+            <p class="text-xs text-slate-600 mt-1">Powered locally by PDF.js, pdf-lib, Tesseract.js WebAssembly OCR, and HTML5 Canvas 2D inside browser RAM.</p>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <h2 class="text-lg font-black text-slate-800">Zero File Uploads</h2>
+            <p class="text-xs text-slate-600 mt-1">Sensitive contracts, signatures, and exam IDs stay on your device—works even in Airplane Mode after loading.</p>
+          </div>
+        </section>
+
+        <section class="space-y-4 mb-10">
+          <h2 class="text-2xl font-bold text-slate-800">What Makes EditEverything Different</h2>
+          <ul class="space-y-3 text-sm text-slate-700 leading-relaxed list-disc pl-5">
+            <li><strong>In-Place Image Text Editor (<a href="/image-text-editor" class="text-cyan-700 font-semibold underline">/image-text-editor</a>):</strong> Edit text directly inside JPG/PNG screenshots with local Tesseract.js OCR and automatic background matching.</li>
+            <li><strong>Dark PDF Inverter (<a href="/invert-pdf" class="text-cyan-700 font-semibold underline">/invert-pdf</a>):</strong> Convert black or dark-mode lecture PDFs into crisp printable white pages while keeping embedded color photos intact.</li>
+            <li><strong>Passport &amp; Exam Photo Prep (<a href="/exam-photo-resizer" class="text-cyan-700 font-semibold underline">/exam-photo-resizer</a>):</strong> Hit strict 20 KB or 50 KB portal caps, clean camera paper shadows off signatures, strip EXIF tags, and generate 4×6 print sheets.</li>
+            <li><strong>Complete PDF Conversion &amp; Legal Suite:</strong> Switch cleanly between <a href="/pdf-to-images" class="text-cyan-700 font-semibold underline">PDF to JPG / PNG</a>, <a href="/images-to-pdf" class="text-cyan-700 font-semibold underline">JPG to PDF</a>, <a href="/pdf-to-text" class="text-cyan-700 font-semibold underline">PDF to Text</a>, <a href="/page-numbers" class="text-cyan-700 font-semibold underline">Page Numbers</a>, and <a href="/bates-numbering" class="text-cyan-700 font-semibold underline">Bates Numbering</a> without third-party servers.</li>
+          </ul>
+        </section>
+
+        <section class="p-6 rounded-2xl bg-slate-50 border border-slate-200 mb-10 space-y-3 text-sm text-slate-700">
+          <h2 class="text-lg font-bold text-slate-800">Creator, Verification &amp; Contact</h2>
+          <p>Built and maintained by <strong>Prakhar Rai</strong>. Questions, bug reports, or tool requests: <a href="mailto:raiprakhar0123@gmail.com" class="text-cyan-700 font-bold underline">raiprakhar0123@gmail.com</a>.</p>
+          <div class="flex flex-wrap gap-3 text-xs font-semibold">
+            <a href="/privacy-security" class="text-cyan-700 underline">Zero-Upload Privacy Verification Guide</a>
+            <span>&bull;</span>
+            <a href="https://github.com/iPrakharRai/EditEverything" target="_blank" rel="noopener noreferrer" class="text-cyan-700 underline">GitHub Repository</a>
+            <span>&bull;</span>
+            <a href="https://www.producthunt.com/@iprakhar_rai" target="_blank" rel="noopener noreferrer" class="text-cyan-700 underline">Product Hunt</a>
+            <span>&bull;</span>
+            <a href="https://www.saashub.com/editeverything-online-alternatives" target="_blank" rel="noopener noreferrer" class="text-cyan-700 underline">SaaSHub</a>
+            <span>&bull;</span>
+            <a href="https://www.indiehackers.com/Prakhar_Rai" target="_blank" rel="noopener noreferrer" class="text-cyan-700 underline">Indie Hackers</a>
+          </div>
+        </section>`
+    : `
+        <span class="inline-block text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full mb-3">Privacy &amp; Security Architecture</span>
+        <h1 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">${escapeHtml(meta.h1)}</h1>
+        <p class="text-base sm:text-lg text-slate-600 leading-relaxed mb-6">${escapeHtml(meta.description)}</p>
+        <p class="text-sm sm:text-base text-slate-700 leading-relaxed mb-8">${escapeHtml(meta.detail || '')}</p>
+
+        <section class="p-6 rounded-2xl bg-cyan-50 border border-cyan-200 mb-8 space-y-3">
+          <h2 class="text-xl font-bold text-slate-800">How to Verify Zero File Uploads Yourself (30 Seconds)</h2>
+          <ol class="list-decimal pl-5 space-y-2 text-sm text-slate-700">
+            <li>Open any tool (such as <a href="/edit" class="text-cyan-800 font-bold underline">PDF Editor</a> or <a href="/exam-photo-resizer" class="text-cyan-800 font-bold underline">Exam Photo Prep</a>) and press <strong>F12</strong> &rarr; select the <strong>Network</strong> tab.</li>
+            <li>Or switch your computer or phone to <strong>Offline / Airplane Mode</strong> once the page finishes loading.</li>
+            <li>Process a sample PDF or image and export—verify that <strong>zero HTTP POST requests containing your file bytes</strong> occur.</li>
+          </ol>
+        </section>
+
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-10 text-sm">
+          <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+            <h2 class="font-bold text-slate-800">What Stays Strictly Local</h2>
+            <ul class="text-slate-600 space-y-1 list-disc pl-4">
+              <li>All uploaded PDFs, PNG/JPG images, and exported files</li>
+              <li>Drawn, typed, or uploaded signatures and form fields</li>
+              <li>PDF encryption and decryption passwords</li>
+              <li>Tesseract.js WASM OCR text recognition data</li>
+            </ul>
+          </div>
+          <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+            <h2 class="font-bold text-slate-800">Honest Analytics &amp; Local Storage Disclosure</h2>
+            <ul class="text-slate-600 space-y-1 list-disc pl-4">
+              <li><code>editeverything_lang</code> in <code>localStorage</code> saves your UI language.</li>
+              <li>Production pages load Google Analytics 4 (<code>G-L3L9B115H1</code>) strictly for anonymous aggregate page views and counts—never file bytes or text.</li>
+              <li>No remote document storage buckets or third-party AI upload queues exist.</li>
+            </ul>
+          </div>
+        </section>`;
 
   return `
     <div class="min-h-screen flex flex-col bg-white text-[#2c3e50]">
@@ -547,16 +725,14 @@ function buildSemanticInfoHtml(pageId, meta) {
         </div>
       </header>
       <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-12 sm:py-16">
-        <h1 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">${meta.h1}</h1>
-        <p class="text-base sm:text-lg text-slate-600 leading-relaxed mb-6">${meta.description}</p>
-        <p class="text-sm sm:text-base text-slate-700 leading-relaxed mb-8">${meta.detail || ''}</p>
+        ${bodyContent}
         <div class="flex flex-wrap gap-3 mb-12">
           <a href="/about" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-800 text-sm font-bold">About EditEverything</a>
           <a href="/privacy-security" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-800 text-sm font-bold">Privacy &amp; Zero-Upload Proof</a>
           <a href="/" class="px-4 py-2 rounded-lg bg-cyan-600 text-white text-sm font-bold">Browse All 26 Tools</a>
         </div>
         <section class="border-t border-slate-200 pt-10">
-          <h2 class="text-xl font-bold text-slate-800 mb-4">All 26 Client-Side Tools (${pageId})</h2>
+          <h2 class="text-xl font-bold text-slate-800 mb-4">Explore All 26 Free Client-Side Tools</h2>
           <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 list-none p-0">
             ${toolLinks}
           </ul>
@@ -569,10 +745,72 @@ function buildSemanticInfoHtml(pageId, meta) {
   `;
 }
 
-function buildSemanticToolHtml(toolId, meta) {
-  const allToolLinks = Object.entries(TOOL_SEO_MAP)
-    .filter(([id]) => !INFO_PAGE_IDS.has(id))
-    .map(([id, t]) => `<li><a href="/${id}" class="text-cyan-700 hover:text-cyan-900 font-medium text-sm underline">${t.name}</a></li>`)
+function buildSemanticToolHtml(toolId, meta, guide) {
+  const steps = (guide?.howTo && guide.howTo.length === 3) ? guide.howTo : meta.howTo;
+  const useCasesHtml = (guide?.useCases && guide.useCases.length > 0)
+    ? `
+        <section class="my-10 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+          <h2 class="text-xl font-bold text-slate-800 mb-3">Common Use Cases for ${escapeHtml(meta.name)}</h2>
+          <ul class="space-y-2 text-sm text-slate-700 list-disc pl-5">
+            ${guide.useCases.map((uc) => `<li>${escapeHtml(uc)}</li>`).join('\n            ')}
+          </ul>
+        </section>`
+    : '';
+
+  const specTableHtml = guide?.specTable
+    ? `
+        <section class="my-10 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8">
+          <h2 class="text-xl font-bold text-slate-800 mb-4">${escapeHtml(guide.specTable.title)}</h2>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  ${guide.specTable.headers.map((h) => `<th class="px-3.5 py-2.5">${escapeHtml(h)}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-slate-700">
+                ${guide.specTable.rows.map((row) => `<tr>${row.map((cell) => `<td class="px-3.5 py-2.5">${escapeHtml(cell)}</td>`).join('')}</tr>`).join('\n                ')}
+              </tbody>
+            </table>
+          </div>
+          ${guide.specTable.caption ? `<p class="text-xs text-slate-500 mt-2">${escapeHtml(guide.specTable.caption)}</p>` : ''}
+        </section>`
+    : '';
+
+  const demoFigureHtml = guide?.demoImage
+    ? `
+          <figure class="my-6">
+            <img src="${escapeHtml(guide.demoImage.src)}" alt="${escapeHtml(guide.demoImage.alt)}" width="${guide.demoImage.width}" height="${guide.demoImage.height}" loading="lazy" class="w-full h-auto rounded-xl border border-slate-200" />
+            <figcaption class="text-xs text-slate-500 mt-2 text-center">${escapeHtml(guide.demoImage.caption)}</figcaption>
+          </figure>`
+    : '';
+
+  const faqsList = (guide?.faqs && guide.faqs.length > 0)
+    ? guide.faqs
+    : [
+        {
+          q: `How do I use ${meta.name} online for free?`,
+          a: steps.join(' '),
+        },
+        {
+          q: 'Are my files uploaded to any server?',
+          a: 'No. Every processing step executes locally inside your browser on EditEverything (www.editeverything.online), keeping files private with zero watermarks.',
+        },
+      ];
+
+  const relatedLinksHtml = (guide?.related && guide.related.length > 0)
+    ? `
+        <section class="my-10 bg-slate-50 border border-slate-200 rounded-2xl p-6">
+          <h2 class="text-lg font-bold text-slate-800 mb-3">Related Workflows</h2>
+          <div class="flex flex-wrap gap-3">
+            ${guide.related.map((rel) => `<a href="/${escapeHtml(rel.id)}" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-cyan-700 font-semibold text-sm hover:border-cyan-400 underline">${escapeHtml(rel.label)}</a>`).join('\n            ')}
+          </div>
+        </section>`
+    : '';
+
+  const otherToolsLinks = Object.entries(TOOL_SEO_MAP)
+    .filter(([id]) => !INFO_PAGE_IDS.has(id) && id !== toolId)
+    .map(([id, t]) => `<li><a href="/${id}" class="text-cyan-700 hover:text-cyan-900 font-medium text-sm underline">${escapeHtml(t.name)}</a></li>`)
     .join('\n');
 
   return `
@@ -584,12 +822,13 @@ function buildSemanticToolHtml(toolId, meta) {
             <span class="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-600 to-teal-400 flex items-center justify-center text-white font-black text-base shadow-sm">E</span>
             <span>EditEverything</span>
           </a>
-          <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
+          <nav class="hidden md:flex items-center gap-5 text-sm font-semibold text-slate-600">
             <a href="/edit" class="hover:text-cyan-600 transition">PDF Editor</a>
             <a href="/merge" class="hover:text-cyan-600 transition">Merge PDF</a>
-            <a href="/split" class="hover:text-cyan-600 transition">Split PDF</a>
             <a href="/compress" class="hover:text-cyan-600 transition">Compress</a>
             <a href="/image-text-editor" class="hover:text-cyan-600 transition">Image OCR</a>
+            <a href="/about" class="hover:text-cyan-600 transition">About</a>
+            <a href="/privacy-security" class="hover:text-cyan-600 transition">Privacy</a>
           </nav>
         </div>
       </header>
@@ -598,88 +837,74 @@ function buildSemanticToolHtml(toolId, meta) {
       <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-12 sm:py-16">
         <div class="text-center mb-10">
           <h1 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
-            ${meta.h1}
+            ${escapeHtml(meta.h1)}
           </h1>
           <p class="text-base sm:text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            ${meta.description}
+            ${escapeHtml(meta.description)}
           </p>
         </div>
 
-        <!-- Interactive Tool Container Placeholder -->
-        <div class="bg-slate-50 border-2 border-dashed border-cyan-300 rounded-2xl p-8 sm:p-14 text-center my-8 shadow-sm">
-          <div class="w-14 h-14 bg-cyan-100 rounded-full flex items-center justify-center mx-auto mb-4 text-cyan-600 font-bold text-2xl">
-            ↑
-          </div>
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">Upload File to Start</h2>
-          <p class="text-slate-500 text-sm max-w-md mx-auto mb-6">Drag and drop your file here or click below. 100% private in-browser processing.</p>
-          <a href="/${toolId}" class="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold shadow-md hover:shadow-lg transition">
-            Select File to ${meta.name}
-          </a>
+        <!-- Interactive Tool Workspace Summary -->
+        <div class="bg-slate-50 border-2 border-dashed border-cyan-300 rounded-2xl p-8 sm:p-12 text-center my-8 shadow-sm">
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">Launch ${escapeHtml(meta.name)} in Your Browser</h2>
+          <p class="text-slate-600 text-sm max-w-2xl mx-auto">${escapeHtml(guide?.summary || meta.description)}</p>
         </div>
 
         <!-- How To Use Section -->
-        <section class="my-16 border-t border-slate-200 pt-12">
+        <section class="my-12 border-t border-slate-200 pt-10">
           <h2 class="text-2xl sm:text-3xl font-black text-slate-800 text-center mb-8">
-            How to ${meta.name} in 3 Simple Steps
+            How to Use ${escapeHtml(meta.name)}
           </h2>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
               <div class="w-8 h-8 rounded-full bg-cyan-100 text-cyan-700 font-black flex items-center justify-center mb-4">1</div>
-              <h3 class="font-bold text-slate-800 mb-2">Upload Document</h3>
-              <p class="text-slate-600 text-sm">${meta.howTo[0]}</p>
+              <h3 class="font-bold text-slate-800 mb-2">Step 1</h3>
+              <p class="text-slate-600 text-sm">${escapeHtml(steps[0])}</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
               <div class="w-8 h-8 rounded-full bg-cyan-100 text-cyan-700 font-black flex items-center justify-center mb-4">2</div>
-              <h3 class="font-bold text-slate-800 mb-2">Customize &amp; Edit</h3>
-              <p class="text-slate-600 text-sm">${meta.howTo[1]}</p>
+              <h3 class="font-bold text-slate-800 mb-2">Step 2</h3>
+              <p class="text-slate-600 text-sm">${escapeHtml(steps[1])}</p>
             </div>
             <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
               <div class="w-8 h-8 rounded-full bg-cyan-100 text-cyan-700 font-black flex items-center justify-center mb-4">3</div>
-              <h3 class="font-bold text-slate-800 mb-2">Instant Download</h3>
-              <p class="text-slate-600 text-sm">${meta.howTo[2]}</p>
+              <h3 class="font-bold text-slate-800 mb-2">Step 3</h3>
+              <p class="text-slate-600 text-sm">${escapeHtml(steps[2])}</p>
             </div>
           </div>
         </section>
 
-        <!-- Privacy, Details & FAQ Section -->
-        <section class="my-12 bg-slate-50 border border-slate-200 rounded-2xl p-8">
+        ${useCasesHtml}
+        ${specTableHtml}
+
+        <!-- Technical Overview & FAQ Section -->
+        <section class="my-10 bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-8">
           <h2 class="text-xl font-bold text-slate-800 mb-3">
-            About ${meta.name} (100% Client-Side Processing)
+            Technical Overview: ${escapeHtml(meta.name)}
           </h2>
           <p class="text-slate-700 text-sm leading-relaxed mb-4">
-            ${meta.detail || ''}
+            ${escapeHtml(meta.detail || '')}
           </p>
-          ${toolId === 'invert-pdf' ? `
-          <figure class="my-6">
-            <img src="/demos/invert-pdf-demo.webp" alt="Before and after example showing dark black lecture PDF slides converted to crisp printable white background using EditEverything Invert PDF" width="960" height="480" loading="lazy" class="w-full h-auto rounded-xl border border-slate-200" />
-            <figcaption class="text-xs text-slate-500 mt-2 text-center">Before vs. After: Dark-mode slides inverted to clean white printable paper while keeping diagrams clear.</figcaption>
-          </figure>` : ''}
-          ${toolId === 'exam-photo-resizer' ? `
-          <figure class="my-6">
-            <img src="/demos/exam-photo-demo.webp" alt="Before and after example showing dark paper signature cleaned to crisp pure white and compressed under 20 KB for exam portals" width="960" height="480" loading="lazy" class="w-full h-auto rounded-xl border border-slate-200" />
-            <figcaption class="text-xs text-slate-500 mt-2 text-center">Signature &amp; Photo Prep: Clean gray phone-camera shadows to pure white and hit strict &lt;20 KB / &lt;50 KB portal limits.</figcaption>
-          </figure>` : ''}
+          ${demoFigureHtml}
           <p class="text-slate-600 text-sm leading-relaxed mb-6">
-            EditEverything runs directly inside your web browser using WebAssembly and HTML5 Canvas. Uploaded files and passwords are never transmitted to remote servers, and you can inspect this anytime via your browser Network tab (<a href="/privacy-security" class="text-cyan-700 font-semibold underline">Zero-Upload Privacy Proof</a>) or learn more on <a href="/about" class="text-cyan-700 font-semibold underline">About EditEverything</a>.
+            Processed locally via WebAssembly and HTML5 Canvas (<a href="/privacy-security" class="text-cyan-700 font-semibold underline">Zero-Upload Privacy Proof</a> &bull; <a href="/about" class="text-cyan-700 font-semibold underline">About EditEverything</a>).
           </p>
           <h3 class="text-lg font-bold text-slate-800 mb-3">Frequently Asked Questions</h3>
           <dl class="space-y-4 text-sm">
-            <div>
-              <dt class="font-bold text-slate-800">How do I use ${meta.name} online for free?</dt>
-              <dd class="text-slate-600 mt-1">${meta.howTo.join(' ')}</dd>
-            </div>
-            <div>
-              <dt class="font-bold text-slate-800">Are my files uploaded to any server?</dt>
-              <dd class="text-slate-600 mt-1">No. Every processing step executes locally in your browser on EditEverything (www.editeverything.online), keeping confidential files private with zero watermarks.</dd>
-            </div>
+            ${faqsList.map((faq) => `<div>
+              <dt class="font-bold text-slate-800">${escapeHtml(faq.q)}</dt>
+              <dd class="text-slate-600 mt-1">${escapeHtml(faq.a)}</dd>
+            </div>`).join('\n            ')}
           </dl>
         </section>
 
-        <!-- Popular Tools Directory -->
-        <section class="my-16 border-t border-slate-200 pt-12">
-          <h2 class="text-xl font-bold text-slate-800 mb-6">Explore More PDF &amp; Image Tools</h2>
+        ${relatedLinksHtml}
+
+        <!-- Other Tools Directory -->
+        <section class="my-12 border-t border-slate-200 pt-10">
+          <h2 class="text-xl font-bold text-slate-800 mb-4">Explore More PDF &amp; Image Tools</h2>
           <ul class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 list-none p-0">
-            ${allToolLinks}
+            ${otherToolsLinks}
           </ul>
         </section>
       </main>
@@ -712,41 +937,48 @@ function generateSeoPages() {
   let count = 0;
 
   for (const [toolId, meta] of Object.entries(TOOL_SEO_MAP)) {
+    const isInfoPage = INFO_PAGE_IDS.has(toolId);
+    const guide = isInfoPage ? null : (TOOL_GUIDES[toolId] || null);
     let toolHtml = baseHtml;
 
     // 1. Replace Title
-    toolHtml = toolHtml.replace(/<title>.*?<\/title>/i, `<title>${meta.title}</title>`);
+    toolHtml = toolHtml.replace(/<title>.*?<\/title>/i, `<title>${escapeHtml(meta.title)}</title>`);
 
     // 2. Replace Canonical Tag
     toolHtml = toolHtml.replace(/<link\s+rel=["']canonical["']\s+href=["'][^"']*["']\s*\/?>/i, `<link rel="canonical" href="${meta.canonical}" />`);
 
     // 3. Replace Meta Description & Keywords
-    toolHtml = toolHtml.replace(/<meta\s+name=["']description["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="description" content="${meta.description}" />`);
+    const keywordsContent = meta.keywords
+      || `${meta.name}, ${meta.name} online free, EditEverything ${meta.name}, editeverything.online, free PDF tools, private client-side PDF editor`;
+    toolHtml = toolHtml.replace(/<meta\s+name=["']description["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="description" content="${escapeHtml(meta.description)}" />`);
     toolHtml = toolHtml.replace(
       /<meta\s+name=["']keywords["']\s+content=["'][^"']*["']\s*\/?>/i,
-      `<meta name="keywords" content="${meta.name}, ${meta.name} online free, EditEverything ${meta.name}, editeverything.online, free PDF tools, private client-side PDF editor" />`
+      `<meta name="keywords" content="${escapeHtml(keywordsContent)}" />`
     );
 
     // 4. Replace OpenGraph Tags
-    toolHtml = toolHtml.replace(/<meta\s+property=["']og:title["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta property="og:title" content="${meta.title}" />`);
-    toolHtml = toolHtml.replace(/<meta\s+property=["']og:description["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta property="og:description" content="${meta.description}" />`);
+    toolHtml = toolHtml.replace(/<meta\s+property=["']og:title["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta property="og:title" content="${escapeHtml(meta.title)}" />`);
+    toolHtml = toolHtml.replace(/<meta\s+property=["']og:description["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta property="og:description" content="${escapeHtml(meta.description)}" />`);
     toolHtml = toolHtml.replace(/<meta\s+property=["']og:url["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta property="og:url" content="${meta.canonical}" />`);
 
     // 5. Replace Twitter Tags
-    toolHtml = toolHtml.replace(/<meta\s+name=["']twitter:title["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="twitter:title" content="${meta.title}" />`);
-    toolHtml = toolHtml.replace(/<meta\s+name=["']twitter:description["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="twitter:description" content="${meta.description}" />`);
+    toolHtml = toolHtml.replace(/<meta\s+name=["']twitter:title["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="twitter:title" content="${escapeHtml(meta.title)}" />`);
+    toolHtml = toolHtml.replace(/<meta\s+name=["']twitter:description["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="twitter:description" content="${escapeHtml(meta.description)}" />`);
     toolHtml = toolHtml.replace(/<meta\s+name=["']twitter:url["']\s+content=["'][^"']*["']\s*\/?>/i, `<meta name="twitter:url" content="${meta.canonical}" />`);
 
-    // 6. Replace Schema JSON-LD cleanly with tool-specific WebApplication + BreadcrumbList + FAQPage
+    // 6. Replace Schema JSON-LD cleanly with page-appropriate structured data
+    const jsonLd = isInfoPage
+      ? buildInfoJsonLd(toolId, meta)
+      : buildToolJsonLd(toolId, meta, guide);
     toolHtml = toolHtml.replace(
       /<script type="application\/ld\+json">[\s\S]*?<\/script>/i,
-      buildToolJsonLd(toolId, meta)
+      jsonLd
     );
 
     // 7. Embed Rich Pre-Rendered Semantic HTML Content into <div id="root"></div>
-    const semanticContent = INFO_PAGE_IDS.has(toolId)
+    const semanticContent = isInfoPage
       ? buildSemanticInfoHtml(toolId, meta)
-      : buildSemanticToolHtml(toolId, meta);
+      : buildSemanticToolHtml(toolId, meta, guide);
     toolHtml = toolHtml.replace(/<div id="root"><\/div>/, `<div id="root">${semanticContent}</div>`);
 
     // 8. Write to dist/<toolId>/index.html

@@ -75,6 +75,10 @@ export const InfoPage: React.FC<InfoPageProps> = ({ mode, onBack, onSelectTool }
                 <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-1" />
                 <span><strong>Passport &amp; Exam Photo Prep (<a href="/exam-photo-resizer" onClick={(e) => handleSpaNavigation(e, () => onSelectTool('exam-photo-resizer'))} className="text-cyan-700 font-semibold hover:underline">/exam-photo-resizer</a>):</strong> Hit strict 20 KB / 50 KB portal caps, whiten signature shadows, and strip EXIF/GPS data.</span>
               </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-1" />
+                <span><strong>Document Conversion &amp; Pagination Suite:</strong> Convert locally between <a href="/pdf-to-images" onClick={(e) => handleSpaNavigation(e, () => onSelectTool('pdf-to-images'))} className="text-cyan-700 font-semibold hover:underline">PDF to JPG / PNG</a>, <a href="/images-to-pdf" onClick={(e) => handleSpaNavigation(e, () => onSelectTool('images-to-pdf'))} className="text-cyan-700 font-semibold hover:underline">JPG to PDF</a>, and <a href="/pdf-to-text" onClick={(e) => handleSpaNavigation(e, () => onSelectTool('pdf-to-text'))} className="text-cyan-700 font-semibold hover:underline">PDF to Text</a>, or apply <a href="/page-numbers" onClick={(e) => handleSpaNavigation(e, () => onSelectTool('page-numbers'))} className="text-cyan-700 font-semibold hover:underline">Page Numbers</a> and <a href="/bates-numbering" onClick={(e) => handleSpaNavigation(e, () => onSelectTool('bates-numbering'))} className="text-cyan-700 font-semibold hover:underline">Bates Numbering</a> offline.</span>
+              </li>
             </ul>
           </div>
 

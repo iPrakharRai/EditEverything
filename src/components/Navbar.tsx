@@ -217,6 +217,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
               {t('nav.desktop', 'Desktop')}
             </button>
 
+            <a
+              href="/about"
+              onClick={(e) => handleSpaNavigation(e, () => handleToolClick('about'))}
+              className="hover:text-slate-900 transition cursor-pointer hidden xl:block"
+            >
+              {t('nav.about', 'About')}
+            </a>
+
             {currentUser ? (
               <div className="relative" ref={userDropdownRef}>
                 <button 
@@ -588,6 +596,26 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
                 </ul>
               </div>
 
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-slate-600">
+              <div className="flex flex-wrap items-center gap-4">
+                <a
+                  href="/about"
+                  onClick={(e) => handleSpaNavigation(e, () => handleToolClick('about'))}
+                  className="hover:text-cyan-700 transition cursor-pointer"
+                >
+                  About EditEverything
+                </a>
+                <a
+                  href="/privacy-security"
+                  onClick={(e) => handleSpaNavigation(e, () => handleToolClick('privacy-security'))}
+                  className="hover:text-cyan-700 transition cursor-pointer"
+                >
+                  Privacy &amp; Zero-Upload Proof
+                </a>
+              </div>
+              <span className="text-slate-400 font-medium">26 Free Client-Side Tools</span>
             </div>
 
           </div>
