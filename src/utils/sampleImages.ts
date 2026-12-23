@@ -36,16 +36,16 @@ export function generateSampleImage(type: 'certificate' | 'receipt' | 'quote'): 
       ctx.font = 'italic 20px Georgia, serif';
       ctx.fillText('This award is proudly presented to', 450, 175);
 
-      ctx.fillStyle = '#008b9e';
-      ctx.font = 'bold 44px Arial, sans-serif';
-      ctx.fillText('ALEXANDER MORGAN', 450, 250);
+      ctx.fillStyle = '#0c5460';
+      ctx.font = 'bold 42px Arial, sans-serif';
+      ctx.fillText('ALEXANDER MORGAN', 450, 244);
 
       // Underline line
       ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(250, 275);
-      ctx.lineTo(650, 275);
+      ctx.moveTo(250, 278);
+      ctx.lineTo(650, 278);
       ctx.stroke();
 
       ctx.fillStyle = '#334155';

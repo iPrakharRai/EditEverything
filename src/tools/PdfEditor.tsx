@@ -434,8 +434,9 @@ function computeCalibratedWordAndLetterSpacing(
 
 function computeFitZoom(docWidth: number): number {
   if (!docWidth || typeof window === 'undefined') return 100;
-  const horizontalPadding = window.innerWidth < 640 ? 20 : 48;
-  const maxTargetW = Math.min(960, Math.max(240, window.innerWidth - horizontalPadding));
+  const viewportW = document.documentElement?.clientWidth || window.innerWidth;
+  const horizontalPadding = viewportW < 640 ? 32 : 64;
+  const maxTargetW = Math.min(960, Math.max(220, viewportW - horizontalPadding));
   return Math.min(100, Math.max(10, Math.floor((maxTargetW / docWidth) * 100)));
 }
 
@@ -1348,42 +1349,77 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
       });
 
       setOcrStatusText('Recognizing text layout and character positions...');
-      // In Tesseract.js v5+, blocks: true must be passed in the output options argument to generate bounding boxes
-      const res = await worker.recognize(ocrCanvas, {}, { blocks: true });
-      const ctx = ocrCanvas.getContext('2d', { willReadFrequently: true });
-      const scaleX = unscaledW / ocrCanvas.width;
-      const scaleY = unscaledH / ocrCanvas.height;
-
-      const rawLines: any[] = [];
-      if (res.data?.blocks && Array.isArray(res.data.blocks)) {
-        for (const block of res.data.blocks) {
-          for (const p of (block.paragraphs || [])) {
-            if (p.lines && p.lines.length > 0) {
-              for (const l of p.lines) {
-                rawLines.push(l);
-              }
-            } else if (p.words && p.words.length > 0) {
-              for (const w of p.words) {
-                rawLines.push({
-                  text: w.text,
-                  bbox: w.bbox,
-                  words: [w]
-                });
+      const collectRawLinesFromRes = (resData: any): any[] => {
+        const collected: any[] = [];
+        if (resData?.blocks && Array.isArray(resData.blocks)) {
+          for (const block of resData.blocks) {
+            for (const p of (block.paragraphs || [])) {
+              if (p.lines && p.lines.length > 0) {
+                for (const l of p.lines) {
+                  collected.push(l);
+                }
+              } else if (p.words && p.words.length > 0) {
+                for (const w of p.words) {
+                  collected.push({ text: w.text, bbox: w.bbox, words: [w] });
+                }
               }
             }
           }
         }
-      }
-      if (rawLines.length === 0 && Array.isArray((res.data as any)?.lines)) {
-        rawLines.push(...(res.data as any).lines);
-      }
-      if (rawLines.length === 0 && Array.isArray((res.data as any)?.words)) {
-        for (const w of (res.data as any).words) {
-          if (w?.text && w?.bbox) {
-            rawLines.push({ text: w.text, bbox: w.bbox, words: [w] });
+        if (collected.length === 0 && Array.isArray(resData?.lines)) {
+          collected.push(...resData.lines);
+        }
+        if (collected.length === 0 && Array.isArray(resData?.words)) {
+          for (const w of resData.words) {
+            if (w?.text && w?.bbox) {
+              collected.push({ text: w.text, bbox: w.bbox, words: [w] });
+            }
           }
         }
+        return collected;
+      };
+
+      // Pass 1: Auto segmentation (preserves clean paragraphs and columns)
+      // In Tesseract.js v5+, blocks: true must be passed in the output options argument to generate bounding boxes
+      const res = await worker.recognize(ocrCanvas, {}, { blocks: true });
+      const rawLines: any[] = collectRawLinesFromRes(res.data);
+
+      // Pass 2: Sparse-text sweep catches large display headings / stylized text skipped by Auto layout analysis
+      try {
+        await worker.setParameters({ tessedit_pageseg_mode: '11' });
+        const sparseRes = await worker.recognize(ocrCanvas, {}, { blocks: true });
+        const sparseLines = collectRawLinesFromRes(sparseRes.data);
+        const overlapsExisting = (b: any) => {
+          if (!b) return true;
+          const bw = Math.max(1, b.x1 - b.x0);
+          const bh = Math.max(1, b.y1 - b.y0);
+          const bArea = bw * bh;
+          return rawLines.some((ex: any) => {
+            const eb = ex?.bbox;
+            if (!eb) return false;
+            const ix0 = Math.max(b.x0, eb.x0);
+            const iy0 = Math.max(b.y0, eb.y0);
+            const ix1 = Math.min(b.x1, eb.x1);
+            const iy1 = Math.min(b.y1, eb.y1);
+            if (ix1 <= ix0 || iy1 <= iy0) return false;
+            const inter = (ix1 - ix0) * (iy1 - iy0);
+            const eArea = Math.max(1, (eb.x1 - eb.x0) * (eb.y1 - eb.y0));
+            return inter / Math.min(bArea, eArea) > 0.25;
+          });
+        };
+        for (const sl of sparseLines) {
+          const st = (sl?.text || '').trim();
+          if (st.length >= 2 && sl?.bbox && !overlapsExisting(sl.bbox)) {
+            rawLines.push(sl);
+          }
+        }
+      } catch (sparseErr) {
+        console.warn('Sparse OCR pass skipped:', sparseErr);
       }
+
+      const ctx = ocrCanvas.getContext('2d', { willReadFrequently: true });
+      const scaleX = unscaledW / ocrCanvas.width;
+      const scaleY = unscaledH / ocrCanvas.height;
 
       // Split any OCR line containing table borders or large horizontal column gaps into separate editable segments
       const extracted: any[] = [];
@@ -4359,7 +4395,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                         setExistingLines(prev => prev.map(l => l.id === line.id ? { ...l, isDeleted: true, isEdited: true } : l));
                         setSelectedExistingId(null);
                       }}
-                      flipBelow={line.topPercent < 7}
+                      flipBelow={((line.domY * zoom) / 100) < 105}
                       alignRight={line.leftPercent > 60}
                     />
 
@@ -4553,7 +4589,7 @@ export const PdfEditor: React.FC<PdfEditorProps> = ({ initialFile, onBack, onFil
                           setElements(prev => prev.filter(item => item.id !== el.id));
                           setSelectedElementId(null);
                         }}
-                        flipBelow={el.y < 8}
+                        flipBelow={((el.y / 100) * ((pageDimensions.height * zoom) / 100)) < 105}
                         alignRight={el.x > 60}
                       />
                     )}

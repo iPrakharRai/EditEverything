@@ -72,6 +72,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('[data-megamenu-trigger]')) {
+        return;
+      }
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMegaMenuOpen(false);
       }
@@ -130,6 +134,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
               {/* All Tools with Chevron Down */}
               <button
                 type="button"
+                data-megamenu-trigger="true"
                 onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)}
                 className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg transition cursor-pointer shrink-0 ${
                   isMegaMenuOpen 
@@ -193,6 +198,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onSelectTool, activeToolId, onGo
             {/* Mobile / Tablet All Tools Quick Button */}
             <button
               type="button"
+              data-megamenu-trigger="true"
               onClick={() => setIsMegaMenuOpen(!isMegaMenuOpen)}
               className="lg:hidden flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[34px] rounded-xl bg-cyan-50/90 text-cyan-800 border border-cyan-200 text-[11px] sm:text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs shrink-0"
             >

@@ -297,9 +297,9 @@ export const InvertPdf: React.FC<InvertPdfProps> = ({ onBack, initialFile }) => 
           <FileDropzone 
             onFileLoaded={(f) => setFile(f)}
             accept="application/pdf,image/*,.png,.jpg,.jpeg,.webp"
-            title={t('invert.title', 'Upload Dark PDF or Image')}
-            subtitle={t('invert.subtitle', 'Upload PDFs with dark background, black slides, or inverted scans. Files stay 100% private.')}
-            buttonText={t('invert.downloadBtn', 'Choose Dark PDF or Image to Clean')}
+            title={t('invert.uploadTitle', 'Select Dark PDF or Image')}
+            subtitle={t('invert.uploadSubtitle', 'Drop dark-mode lecture slides, night-mode e-books, or inverted scans — 100% client-side.')}
+            buttonText={t('invert.uploadBtn', 'Choose Dark PDF or Image')}
           />
 
           {/* Quick Demo Sample Bar */}
