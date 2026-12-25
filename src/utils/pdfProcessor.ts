@@ -1736,6 +1736,63 @@ export interface InvertPdfOptions {
   dpiScale?: number;  // 1.5 - 2.5, default 2.0
   preserveImages?: boolean; // default true
   isImageInput?: boolean;
+  pagesToInvert?: number[]; // 1-indexed pages to invert; omit to invert full PDF
+}
+
+/** Parse comma-separated 1-indexed page ranges (e.g. "1-3, 5, 8") into sorted unique page numbers. */
+export function parsePageSelection(input: string, totalPages: number): number[] {
+  if (totalPages < 1) return [];
+  const trimmed = (input || '').trim().toLowerCase();
+  if (!trimmed) return [];
+  if (trimmed === 'all') {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  const picked = new Set<number>();
+  for (const part of trimmed.split(',')) {
+    const token = part.trim();
+    if (!token) continue;
+    if (token.includes('-')) {
+      const [rawStart, rawEnd] = token.split('-').map(s => s.trim());
+      const startNum = parseInt(rawStart, 10);
+      const endNum = parseInt(rawEnd, 10);
+      if (isNaN(startNum) && isNaN(endNum)) continue;
+      let start = isNaN(startNum) ? 1 : startNum;
+      let end = isNaN(endNum) ? totalPages : endNum;
+      if (start > end) [start, end] = [end, start];
+      start = Math.max(1, start);
+      end = Math.min(totalPages, end);
+      for (let p = start; p <= end; p++) {
+        picked.add(p);
+      }
+    } else {
+      const p = parseInt(token, 10);
+      if (!isNaN(p) && p >= 1 && p <= totalPages) {
+        picked.add(p);
+      }
+    }
+  }
+  return Array.from(picked).sort((a, b) => a - b);
+}
+
+/** Format sorted page numbers compactly as ranges (e.g. [1,2,3,5] -> "1-3, 5"). */
+export function formatPageSelection(pages: number[]): string {
+  const sorted = Array.from(new Set(pages)).filter(p => p >= 1).sort((a, b) => a - b);
+  if (sorted.length === 0) return '';
+  const ranges: string[] = [];
+  let start = sorted[0];
+  let prev = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === prev + 1) {
+      prev = sorted[i];
+    } else {
+      ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+      start = sorted[i];
+      prev = sorted[i];
+    }
+  }
+  ranges.push(start === prev ? `${start}` : `${start}-${prev}`);
+  return ranges.join(', ');
 }
 
 export function processCanvasPixels(
@@ -1904,6 +1961,24 @@ export async function invertPdfBackground(
   const pdfDoc = await loadingTask.promise;
   const numPages = pdfDoc.numPages;
 
+  const targetPageSet = options.pagesToInvert
+    ? new Set(options.pagesToInvert.filter(p => p >= 1 && p <= numPages))
+    : null;
+
+  if (targetPageSet && targetPageSet.size === 0) {
+    throw new Error('Select at least 1 page to invert.');
+  }
+
+  // Load original PDF with pdf-lib only when some pages are skipped so untouched pages keep vector quality
+  let srcDoc: PDFDocument | null = null;
+  if (targetPageSet && targetPageSet.size < numPages) {
+    try {
+      srcDoc = await PDFDocument.load(new Uint8Array(pdfBuffer.slice(0)), { ignoreEncryption: true });
+    } catch {
+      srcDoc = null;
+    }
+  }
+
   const outDoc = await PDFDocument.create();
   const dpiScale = options.dpiScale || 2.0;
   const threshold = options.threshold ?? 125;
@@ -1912,6 +1987,18 @@ export async function invertPdfBackground(
 
   for (let i = 1; i <= numPages; i++) {
     onProgress?.(i, numPages);
+    const shouldInvertPage = !targetPageSet || targetPageSet.has(i);
+
+    if (!shouldInvertPage && srcDoc) {
+      try {
+        const [copiedPage] = await outDoc.copyPages(srcDoc, [i - 1]);
+        outDoc.addPage(copiedPage);
+        continue;
+      } catch {
+        // Fall back to canvas copy below if copyPages fails for this page
+      }
+    }
+
     const page = await pdfDoc.getPage(i);
     const viewport = page.getViewport({ scale: dpiScale });
 
@@ -1921,23 +2008,25 @@ export async function invertPdfBackground(
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) continue;
 
-    // Detect image bounding boxes from PDF operator stream
-    const imageBoxes = await detectPageImageBoxes(page, viewport);
+    // Detect image bounding boxes from PDF operator stream only when inverting
+    const imageBoxes = shouldInvertPage ? await detectPageImageBoxes(page, viewport) : [];
 
     await page.render({ canvasContext: ctx, viewport }).promise;
 
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const origData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    if (shouldInvertPage) {
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const origData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 
-    processCanvasPixels(imgData.data, origData.data, canvas.width, canvas.height, {
-      mode,
-      threshold,
-      preserveImages,
-      imageBoxes,
-      isImageInput: false,
-    });
+      processCanvasPixels(imgData.data, origData.data, canvas.width, canvas.height, {
+        mode,
+        threshold,
+        preserveImages,
+        imageBoxes,
+        isImageInput: false,
+      });
 
-    ctx.putImageData(imgData, 0, 0);
+      ctx.putImageData(imgData, 0, 0);
+    }
 
     const unscaledViewport = page.getViewport({ scale: 1.0 });
     const pngBlob = await new Promise<Blob | null>(res => canvas.toBlob(res, 'image/png'));

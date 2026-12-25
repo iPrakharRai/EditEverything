@@ -72,11 +72,11 @@
     ]
   },
   "invert-pdf": {
-    "summary": "Convert dark-mode or black-background PDF lecture slides, e-books, and scanned notes into clean printable white paper with crisp dark text—while preserving embedded color photos and diagrams.",
+    "summary": "Convert dark-mode or black-background PDF lecture slides, e-books, and scanned notes into clean printable white paper with crisp dark text—invert the full PDF or manually pick specific pages and ranges while keeping embedded color photos intact.",
     "howTo": [
       "Upload a dark PDF or image, or click Test with Sample Dark Mode PDF to preview immediately.",
-      "Select Smart Clean Background (keeps embedded photos in true color) or High-Contrast Laser Print.",
-      "Check the side-by-side Page 1 preview, fine-tune the threshold slider if needed, and download."
+      "Choose Full PDF or Select Pages (e.g., 1-3, 5) and pick Smart Clean Background or High-Contrast Laser Print.",
+      "Check the side-by-side Live Preview across pages, fine-tune the threshold slider if needed, and download."
     ],
     "useCases": [
       "Printing dark-theme coding, university, or medical lecture slides without burning black printer ink.",

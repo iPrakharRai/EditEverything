@@ -338,8 +338,121 @@ export async function generateSamplePdfBytesAsync(type: 'contract' | 'invoice' |
       yOffset -= 24;
     }
 
-    page1.drawText('Page 1 of 1 — Dark Background Source Document', {
-      x: 180,
+    page1.drawText('Page 1 of 3 — Dark Background Slide', {
+      x: 185,
+      y: 40,
+      size: 9,
+      font: fontRegular,
+      color: rgb(0.6, 0.65, 0.7),
+    });
+
+    // Page 2: Already light/white page so users can test manual page selection (skipping Page 2)
+    const page2 = doc.addPage([595.28, 841.89]);
+    page2.drawRectangle({
+      x: 0,
+      y: 0,
+      width: 595.28,
+      height: 841.89,
+      color: rgb(0.98, 0.99, 1),
+    });
+    page2.drawText('WHITE REFERENCE PAGE (KEEP ORIGINAL)', {
+      x: 50,
+      y: 770,
+      size: 18,
+      font: fontBold,
+      color: rgb(0.06, 0.09, 0.16),
+    });
+    page2.drawText('Example of an already white page inside a mixed dark/light PDF', {
+      x: 50,
+      y: 744,
+      size: 11,
+      font: fontBold,
+      color: rgb(0.03, 0.57, 0.7),
+    });
+    page2.drawLine({
+      start: { x: 50, y: 732 },
+      end: { x: 545, y: 732 },
+      thickness: 1.5,
+      color: rgb(0.82, 0.87, 0.92),
+    });
+    const page2Lines = [
+      'Why Select Specific Pages Instead of the Whole PDF?',
+      'Many lecture packs and textbooks combine light cover sheets or syllabus pages',
+      'with dark-mode presentation slides inside the same PDF file.',
+      '',
+      'With Manual Page Selection in EditEverything:',
+      '• Choose "Select Specific Pages" above and keep Page 2 unchecked.',
+      '• Enter ranges like "1, 3" or click individual page numbers.',
+      '• Page 2 stays crisp and original while Pages 1 & 3 are inverted to white.',
+    ];
+    let y2 = 690;
+    for (const line of page2Lines) {
+      page2.drawText(line, {
+        x: 50,
+        y: y2,
+        size: 11,
+        font: line.startsWith('Why') || line.startsWith('With') ? fontBold : fontRegular,
+        color: rgb(0.2, 0.25, 0.33),
+      });
+      y2 -= 25;
+    }
+    page2.drawText('Page 2 of 3 — Light Background Reference Page', {
+      x: 175,
+      y: 40,
+      size: 9,
+      font: fontRegular,
+      color: rgb(0.45, 0.5, 0.58),
+    });
+
+    // Page 3: Dark mode lecture notes slide
+    const page3 = doc.addPage([595.28, 841.89]);
+    page3.drawRectangle({
+      x: 0,
+      y: 0,
+      width: 595.28,
+      height: 841.89,
+      color: rgb(0.06, 0.08, 0.12),
+    });
+    page3.drawText('DARK SLIDE 3: PRINTABLE NOTES CHECKLIST', {
+      x: 50,
+      y: 770,
+      size: 18,
+      font: fontBold,
+      color: rgb(1, 1, 1),
+    });
+    page3.drawText('Module 3 — Client-Side WebAssembly Rendering', {
+      x: 50,
+      y: 744,
+      size: 11,
+      font: fontBold,
+      color: rgb(0.2, 0.85, 0.95),
+    });
+    page3.drawLine({
+      start: { x: 50, y: 732 },
+      end: { x: 545, y: 732 },
+      thickness: 1.5,
+      color: rgb(0.2, 0.3, 0.4),
+    });
+    const page3Lines = [
+      'Key Takeaways for Printing Slides:',
+      '• Select "Full PDF" to clean every slide at once.',
+      '• Or choose "Select Specific Pages" to invert only Pages 1 and 3.',
+      '• Use Smart Clean Background to keep embedded color figures natural.',
+      '• Use High-Contrast Laser Print for sharp black text on monochrome printers.',
+    ];
+    let y3 = 690;
+    for (const line of page3Lines) {
+      page3.drawText(line, {
+        x: 50,
+        y: y3,
+        size: 11,
+        font: line.startsWith('Key') ? fontBold : fontRegular,
+        color: line.startsWith('•') ? rgb(0.55, 0.9, 0.98) : rgb(0.92, 0.94, 0.97),
+      });
+      y3 -= 26;
+    }
+    page3.drawText('Page 3 of 3 — Dark Background Slide', {
+      x: 185,
       y: 40,
       size: 9,
       font: fontRegular,
